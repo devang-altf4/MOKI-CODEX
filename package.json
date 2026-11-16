@@ -14,7 +14,9 @@
     "prepare:light-hero": "node scripts/prepare-light-hero.mjs",
     "prepare:mobile-hero": "node scripts/prepare-mobile-hero.mjs",
     "verify:light-hero": "node scripts/verify-light-hero.mjs",
-    "prepare:concierge": "node scripts/prepare-concierge.mjs"
+    "prepare:concierge": "node scripts/prepare-concierge.mjs",
+    "test:film": "playwright test -c playwright.film.config.ts",
+    "build:film": "node scripts/build-snow-film.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",

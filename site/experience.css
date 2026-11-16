@@ -15,3 +15,12 @@
 @media(max-width:650px){.engine-shade{background:linear-gradient(0deg,#020915f0,#0209158c 44%,transparent 85%);box-shadow:inset 0 0 70px #020a1426}.experience-booking{font-size:11px}.chapter-index{font-size:6px}.chapter-navigation{right:4px;gap:0}.chapter-navigation>button{min-width:32px;min-height:40px;font-size:7px;gap:6px}.chapter-navigation i{height:13px}.story-panel,.story-panel:not(.intro-panel){right:12%}}
 @media(max-width:650px){.story-panel>p{font-size:12px}#engine-world[data-chapter="2"]~.engine-shade{background:linear-gradient(0deg,#020915f0,#0209158c 44%,transparent 85%)}}
 @media(max-width:650px){.chapter-navigation{right:1px}.chapter-navigation>button{min-width:44px;min-height:44px;font-size:8px}}
+
+/* The Arctic film: canvas frames, the ending loop and falling snow share the world layer. */
+.engine-world[data-renderer=film] canvas{opacity:1}
+.engine-world[data-world=film] .engine-fallback{opacity:1;transform:none}
+.engine-world[data-renderer=film] .engine-fallback{opacity:0}
+.film-snow{pointer-events:none}
+.film-loop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
+.film-loop.is-on{opacity:1}
+@media(prefers-reduced-motion:reduce){.film-loop{transition:none}}

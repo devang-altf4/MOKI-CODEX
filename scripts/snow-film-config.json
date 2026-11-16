@@ -1,0 +1,5 @@
+{
+  "portrait":  { "step": 6, "width": 640,  "quality": 70, "watermark": null },
+  "landscape": { "step": 6, "width": 1440, "quality": 72, "watermark": null },
+  "budgetMB":  { "portrait": 6, "landscape": 9 }
+}

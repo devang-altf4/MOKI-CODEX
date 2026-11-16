@@ -8,3 +8,6 @@ artifacts/
 !.env.example
 .DS_Store
 *.log
+
+# Raw Google Flow clips for the homepage film (large; the built frames in site/film are what ship)
+assets-src/film/**/*.mp4
