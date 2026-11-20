@@ -1,0 +1,2 @@
+{ "tone": "light", "opening": { "skipFrames": 48 }, "ending": { "clip": "c5", "frames": 144 }, "dropJoinFrame": true,
+  "portrait": { "width": 1080, "videoCrf": 23, "quality": 82 }, "landscape": { "width": 1920, "videoCrf": 22, "quality": 82 } }

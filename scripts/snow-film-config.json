@@ -1,5 +1,20 @@
 {
-  "portrait":  { "step": 6, "width": 640,  "quality": 70, "watermark": null },
-  "landscape": { "step": 6, "width": 1440, "quality": 72, "watermark": null },
-  "budgetMB":  { "portrait": 6, "landscape": 9 }
+  "portrait": {
+    "step": 4,
+    "width": 1080,
+    "quality": 80,
+    "videoCrf": 30,
+    "watermark": null
+  },
+  "landscape": {
+    "step": 4,
+    "width": 1920,
+    "quality": 80,
+    "videoCrf": 28,
+    "watermark": null
+  },
+  "budgetMB": {
+    "portrait": 15,
+    "landscape": 15
+  }
 }

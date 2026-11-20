@@ -24,3 +24,5 @@
 .film-loop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
 .film-loop.is-on{opacity:1}
 @media(prefers-reduced-motion:reduce){.film-loop{transition:none}}
+.film-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.engine-world canvas[hidden]{display:none}

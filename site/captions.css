@@ -1,0 +1,140 @@
+/*
+ * Cinematic captions for the homepage film.
+ * Each chapter's text sits where its shot has room (sky, open ice, under the bear) and is revealed line by
+ * line as you scroll. experience.js sets two numbers per panel: --in (0 → 1 while entering) and
+ * --out (0 → 1 while leaving). Each piece has an index --i, so the label, every headline line, the
+ * paragraph and the footnote arrive one after another and lift away in the same order.
+ * Type: Satoshi only (bold headlines, medium text) on a fluid scale; light-film colours from Radix Colors.
+ */
+@font-face{font-family:'Satoshi';src:url('./assets/fonts/satoshi-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('./assets/fonts/satoshi-500.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('./assets/fonts/satoshi-700.woff2') format('woff2');font-weight:700;font-display:swap}
+/* One family, one scale. Sizes follow a fluid scale (Utopia method: each step a fixed ratio up from the text size,
+   growing smoothly between phone and desktop). Colours for the light film come from Radix Colors: step 12 for
+   headings and text, step 11 for accents, both tuned to stay readable on light backgrounds. */
+:root{--display:'Satoshi','League Spartan',sans-serif;--display-weight:700;--display-track:-.035em;--text:'Satoshi','League Spartan',sans-serif;
+  --step-0:clamp(16.5px,.28vw + 15.3px,19.5px);--step-h:clamp(30px,2.3vw + 22px,60px);--step-hero:clamp(34px,3.1vw + 26px,76px);--step-small:clamp(13px,.15vw + 12px,14.5px);
+  --ink-head:#113264;--ink-text:#1c2024;--ink-accent:#0d74ce}
+
+.engine-body .story-panel[data-story]{
+  --in:0;--out:0;
+  top:auto;bottom:auto;left:auto;right:auto;width:min(1100px,72vw);max-width:none;
+  transform:none!important;transition:none;
+}
+.engine-body .story-panel[data-story="0"]{--in:1}
+
+/* desktop placements, chosen per shot */
+.engine-body .story-panel[data-story="0"]{left:6%;bottom:15%;width:min(1500px,88vw)}           /* snowfield: low left, under the sky */
+.engine-body .story-panel[data-story="1"]{right:6%;top:15%;text-align:right}                    /* aerial fjord: high right, over the clouds */
+.engine-body .story-panel[data-story="2"]{left:6%;top:50%;transform:translateY(-50%)!important} /* ice crack: middle left, beside the path */
+.engine-body .story-panel[data-story="3"]{left:6%;top:14%}                                       /* icebergs: high left, over the sky */
+.engine-body .story-panel[data-story="4"]{left:50%;bottom:15%;width:min(820px,70vw);text-align:center;transform:translateX(-50%)!important} /* the bear: centred below it */
+.engine-body .story-panel[data-story="1"] .story-label,.engine-body .story-panel[data-story="1"] p,.engine-body .story-panel[data-story="1"] .story-footnote{margin-left:auto}
+.engine-body .story-panel[data-story="4"] p,.engine-body .story-panel[data-story="4"] .story-footnote{margin-inline:auto}
+
+/* a soft local shade behind each caption, so white text reads on bright snow without darkening the whole film */
+.engine-body .story-panel[data-story]::before{
+  content:'';position:absolute;inset:-28% -18%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,#030a18a6,#030a1852 55%,transparent);
+  opacity:calc(var(--in) * (1 - var(--out)));
+}
+
+/* type */
+.engine-body .story-panel h1,.engine-body .story-panel h2{
+  font-family:var(--display);font-weight:var(--display-weight);letter-spacing:var(--display-track);
+  font-size:var(--step-h);line-height:1.02;text-shadow:none;
+}
+.engine-body .story-panel[data-story="0"] h1{font-size:var(--step-hero)}
+.engine-body .story-panel>p{font-family:var(--text);font-weight:500;font-size:var(--step-0);line-height:1.55;letter-spacing:-.005em;color:#dbe5f5;max-width:34em;margin-top:1.1em}
+.engine-body .story-label{font-family:var(--text);font-weight:500;font-size:var(--step-small);letter-spacing:0;text-transform:none;color:#c9daf5;margin-bottom:1.4em;display:flex;align-items:baseline;gap:.6em}
+.engine-body .story-label>b{font-weight:700;margin-right:.55em}
+.engine-body .story-panel[data-story="1"] .story-label{justify-content:flex-end}
+.engine-body .story-panel[data-story="4"] .story-label{justify-content:center}
+.engine-body .story-label::before{content:none}
+.engine-body .story-footnote{font-family:var(--text);font-weight:500;letter-spacing:0;text-transform:none;font-size:var(--step-small);color:#a9c0e4;margin-top:1.8em}
+
+/* the reveal: each piece waits its turn (--i), then slides up out of its mask; on exit it lifts and fades */
+.engine-body .story-panel .cap{
+  --t:clamp(0,calc(var(--in) * 2.2 - var(--i) * .22),1);
+  --o:clamp(0,calc(var(--out) * 1.8 - var(--i) * .12),1);
+  display:block;opacity:calc(var(--t) * (1 - var(--o)));
+  transform:translate3d(0,calc((1 - var(--t)) * 26px - var(--o) * 22px),0);
+  will-change:transform,opacity;
+}
+.engine-body .story-panel .cap-line{display:block}
+.engine-body .story-panel .cap-line>.cap{opacity:1;transform:none;will-change:auto}
+/* headlines arrive word by word: each word rises out of a soft blur and sharpens, a beat after the one before
+   (--w is the word's index in its line); on exit the words lift and blur away in the same order */
+.engine-body .story-panel .word{
+  display:inline-block;white-space:nowrap;
+  --wt:clamp(0,calc(var(--in) * 2.3 - var(--i) * .2 - var(--w) * .1),1);
+  --wo:clamp(0,calc(var(--out) * 1.9 - var(--i) * .08 - var(--w) * .05),1);
+  opacity:calc(var(--wt) * (1 - var(--wo)));
+  transform:translate3d(0,calc((1 - var(--wt)) * .45em - var(--wo) * .3em),0) scale(calc(1.06 - var(--wt) * .06));
+  filter:blur(calc((1 - var(--wt)) * 14px + var(--wo) * 10px));
+  transform-origin:0 100%;will-change:transform,opacity,filter;
+}
+.engine-body .story-action.cap{display:flex}
+
+/* phones: captions alternate between the sky (top) and the open ice (bottom) */
+@media(max-width:650px){
+  .engine-body .story-panel[data-story]{left:7%;right:9%;width:auto;text-align:left}
+  .engine-body .story-panel[data-story="0"],.engine-body .story-panel[data-story="2"],.engine-body .story-panel[data-story="4"]{top:auto;bottom:25%;transform:none!important}
+  .engine-body .story-panel[data-story="1"],.engine-body .story-panel[data-story="3"]{top:16%;bottom:auto}
+  .engine-body .story-panel[data-story="4"]{left:7%;text-align:center}
+  .engine-body .story-panel[data-story="1"] .story-label{justify-content:flex-start}
+  .engine-body .story-panel[data-story="1"] p,.engine-body .story-panel[data-story="1"] .story-footnote{margin-left:0}
+  .engine-body .story-panel h1,.engine-body .story-panel h2{font-size:clamp(28px,7.6vw,34px);line-height:1.05;letter-spacing:-.03em}
+  .engine-body .story-panel[data-story="0"] h1{font-size:clamp(32px,8.6vw,40px)}
+  .engine-body .story-panel>p{font-size:16.5px;max-width:30em}
+  .engine-body .story-label,.engine-body .story-footnote{font-size:13px}
+  .engine-body .story-panel[data-story]::before{inset:-30% -12%}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .engine-body .story-panel .cap,.engine-body .story-panel .cap-line>.cap,.engine-body .story-panel .word{transform:none;filter:none}
+}
+
+/*
+ * Light films (a bright, white world): the interface switches to dark ink with soft white glows, so it reads
+ * on snow without laying navy shading over the picture. film-engine.js sets html[data-film-tone] from the
+ * film's manifest ("tone" in the film's film.json); dark films keep everything above unchanged.
+ */
+/* no shading over a light film at all: not the old per-chapter dark scrims, not edge fades */
+html[data-film-tone=light] .engine-shade,html[data-film-tone=light] #engine-world[data-chapter]~.engine-shade{background:none;box-shadow:none}
+html[data-film-tone=light] .engine-body .story-panel h1,html[data-film-tone=light] .engine-body .story-panel h2{color:var(--ink-head);text-shadow:none}
+html[data-film-tone=light] .engine-body .story-panel>p{color:var(--ink-text)}
+html[data-film-tone=light] .engine-body .story-label{color:var(--ink-text)}
+html[data-film-tone=light] .engine-body .story-label>b,html[data-film-tone=light] .engine-body .story-footnote{color:var(--ink-accent)}
+/* no card behind the captions: the text sits straight on the film, with a soft white halo so it still reads over dark water */
+html[data-film-tone=light] .engine-body .story-panel[data-story]::before{content:none}
+html[data-film-tone=light] .engine-body .story-panel h1,html[data-film-tone=light] .engine-body .story-panel h2{text-shadow:none}
+html[data-film-tone=light] .engine-body .story-panel>p,html[data-film-tone=light] .engine-body .story-label,html[data-film-tone=light] .engine-body .story-footnote{text-shadow:none}
+/* the bear stands low in the light film's final frame: keep its caption bottom-left, clear of the bear */
+@media(min-width:651px){html[data-film-tone=light] .engine-body .story-panel[data-story="4"]{left:6%;bottom:14%;width:min(1300px,80vw);text-align:left;transform:none!important}
+html[data-film-tone=light] .engine-body .story-panel[data-story="4"] .story-label{justify-content:flex-start}
+html[data-film-tone=light] .engine-body .story-panel[data-story="4"] p,html[data-film-tone=light] .engine-body .story-panel[data-story="4"] .story-footnote{margin-inline:0}}
+@media(max-width:650px){html[data-film-tone=light] .engine-body .story-panel[data-story]::before{inset:-22px -18px}}
+html[data-film-tone=light] .engine-body .story-action{color:#0d2235;border-bottom-color:#0d223559}
+html[data-film-tone=light] .engine-body .engine-navigation,html[data-film-tone=light] .engine-body .engine-navigation>a,html[data-film-tone=light] .engine-body .engine-navigation>button{color:var(--ink-text)}
+html[data-film-tone=light] .engine-body .engine-navigation>a:hover,html[data-film-tone=light] .engine-body .engine-navigation>button:hover{color:#000}
+html[data-film-tone=light] .engine-body .engine-menu{background:#ffffff8c;border-color:#0d223533}
+html[data-film-tone=light] .engine-body .engine-menu>span{background:#0d2235}
+html[data-film-tone=light] .engine-body .engine-loading{color:#24425f}
+html[data-film-tone=light] .engine-body .chapter-index,html[data-film-tone=light] .engine-body .chapter-index>span:first-child{color:var(--ink-text)}
+html[data-film-tone=light] .engine-body .motion-toggle,html[data-film-tone=light] .engine-body .motion-toggle[aria-pressed=true]{color:#1f3448}
+html[data-film-tone=light] .engine-body .experience-booking{background:var(--ink-head);color:#fff;box-shadow:0 6px 28px #1132642e}
+html[data-film-tone=light] .engine-body .chapter-navigation>button{color:#34536f}
+html[data-film-tone=light] .engine-body .chapter-navigation i{background:#0d223540}
+html[data-film-tone=light] .engine-body .chapter-navigation [aria-current=step]{color:var(--ink-text)}
+html[data-film-tone=light] .engine-body .chapter-navigation [aria-current=step] i{background:#0d2235}
+
+/* header links and bottom-bar labels: transparent, with the same soft white halo instead of a pill */
+html[data-film-tone=light] .engine-body .engine-navigation,html[data-film-tone=light] .engine-body .chapter-index,html[data-film-tone=light] .engine-body .motion-toggle{text-shadow:none}
+
+/* homepage chrome in the same family as the captions: nav, bottom bar and booking button */
+.engine-body .engine-navigation,.engine-body .chapter-index,.engine-body .motion-toggle,.engine-body .experience-booking{font-family:var(--text);font-weight:500;letter-spacing:0;text-transform:none}
+.engine-body .experience-booking{font-weight:700}
+.engine-body .chapter-index{font-size:13.5px}
+.engine-body .motion-toggle{font-size:14px}
+@media(max-width:650px){.engine-body .chapter-index{font-size:11.5px}.engine-body .motion-toggle{font-size:12.5px}}

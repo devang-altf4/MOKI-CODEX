@@ -11,29 +11,47 @@ $('#engine-year').textContent=String(new Date().getFullYear());
 
 const panels=$$('[data-story]');
 const ranges=[[0,.165],[.19,.355],[.39,.555],[.59,.755],[.79,1.025]];
-const sceneNames=['A DIFFERENT WAY TO WORK','MAP — THE BIGGER PICTURE','OPTIMIZE — A BETTER RHYTHM','KIT — CHOSEN FOR YOU','INTEGRATE — WORKING TOGETHER'];
+const sceneNames=['A different way to work','Map the bigger picture','Optimize for a better rhythm','Kit chosen for you','Integrate so it works together'];
 let engine=null, scrollFrame=0, progress=0, journeyRange=1, modalLocked=false, motionPaused=false;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let motionChoice;
 try{motionChoice=localStorage.getItem('moki-engine-motion');}catch{}
 motionPaused=motionChoice==='paused'||(!motionChoice&&reduced.matches);
 
+/*
+ * Cinematic captions: every chapter sits where its shot has room, and is revealed line by line as you
+ * scroll. Each headline word rises out of a soft blur, staggered after the label, and lifts away on exit.
+ * Panels only get two numbers (--in, --out); captions.css turns them into the motion.
+ */
+panels.forEach(panel=>{
+  const heading=panel.querySelector('h1,h2');let i=0;
+  const tag=el=>{if(el){el.classList.add('cap');el.style.setProperty('--i',i++);}};
+  tag(panel.querySelector('.story-label'));
+  heading.innerHTML=heading.innerHTML.split(/<br\s*\/?>/i).map(line=>`<span class="cap-line"><span class="cap" style="--i:${i++}">${line.trim().split(/\s+/).map((word,w)=>`<span class="word" style="--w:${w}">${word}</span>`).join(' ')}</span></span>`).join(' ');
+  panel.querySelectorAll(':scope>p,.story-footnote,.story-action').forEach(tag);
+});
+let shownProgress=-1, shownActive=-1;
+const panelState=panels.map(()=>({in:-1,out:-1,visible:null}));
 function showStory(p){
+  if(Math.abs(p-shownProgress)<.00005)return;   // the film calls this every frame; only work when the scroll moved
+  shownProgress=p;
   let active=p<.185?0:p<.385?1:p<.585?2:p<.785?3:4;
   panels.forEach((panel,i)=>{
-    const [start,end]=ranges[i];
-    let opacity=(i===0?1:smooth(start,start+.03,p))*(1-smooth(end-.028,end,p));
-    if(i===4&&p>.98)opacity=1;
-    const visible=opacity>.01;
-    panel.style.opacity=opacity.toFixed(3);
-    panel.style.transform=innerWidth<651?`translateY(${(1-opacity)*18}px)`:`translateY(calc(-50% + ${(1-opacity)*20}px))`;
-    panel.classList.toggle('is-current',visible);panel.setAttribute('aria-hidden',String(!visible));
-    if(opacity>.5)active=i;
+    const [start,end]=ranges[i], state=panelState[i];
+    // windows overlap the chapter edges, so one caption is still leaving as the next arrives: no empty gap
+    const enter=i===0?1:smooth(start-.03,start+.035,p), leave=i===4&&p>.98?0:smooth(end-.035,end+.005,p);
+    const visible=enter>.001&&leave<.999;
+    if(Math.abs(enter-state.in)>.0005){panel.style.setProperty('--in',enter.toFixed(4));state.in=enter;}
+    if(Math.abs(leave-state.out)>.0005){panel.style.setProperty('--out',leave.toFixed(4));state.out=leave;}
+    if(visible!==state.visible){state.visible=visible;panel.style.opacity=visible?'1':'0';panel.classList.toggle('is-current',visible);panel.setAttribute('aria-hidden',String(!visible));}
+    if(enter*(1-leave)>.5)active=i;
   });
+  if(active===shownActive)return;
+  shownActive=active;
   $('#chapter-number').textContent=`0${active} / 04`;
   $('#chapter-label').textContent=sceneNames[active];
   $$('[data-chapter]').forEach(b=>{if(Number(b.dataset.chapter)===active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
-  $('#engine-world').dataset.chapter=String(active);
+  $('#engine-world').dataset.chapter=String(active);document.body.dataset.chapter=String(active);
 }
 function updateJourney(){
   scrollFrame=0;if(modalLocked)return;
@@ -60,6 +78,7 @@ function useStaticView(){
   motionPaused=true;syncMotion();$('#motion-toggle').disabled=true;$('#motion-toggle').querySelector('span').textContent='Static view';document.documentElement.dataset.experienceReady='fallback';showStory(progress);
   document.dispatchEvent(new Event('moki:engine-ready'));
 }
+if(/[?&]debug/.test(location.search))import('./film-debug.js');
 createPossibilityEngine($('#engine-world'),p=>{if(!motionPaused)showStory(p);},useStaticView).then(created=>{
   engine=created;syncMotion();if(!motionPaused)engine.setProgressImmediately(progress);
   $('#engine-loading').classList.add('is-ready');$('#engine-loading').textContent='';document.documentElement.dataset.experienceReady='true';

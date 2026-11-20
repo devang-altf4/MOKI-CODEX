@@ -11,3 +11,12 @@ artifacts/
 
 # Raw Google Flow clips for the homepage film (large; the built frames in site/film are what ship)
 assets-src/film/**/*.mp4
+assets-src/film-hd/**/*.mp4
+assets-src/film-hd-muse/**/*.mp4
+assets-src/film-white/**/*.mp4
+assets-src/film-white-c/**/*.mp4
+assets-src/film-white-hd/**/*.mp4
+.vercel
+
+.vercel
+.env*

@@ -29,7 +29,7 @@ test('scrolling scrubs the film and the chapters, ending on the polar bear', asy
   await open(page);
   await scrollTo(page, .5);
   await expect.poll(() => progress(page)).toBeGreaterThan(.48);
-  await expect(page.locator('#chapter-label')).toContainText('OPTIMIZE');
+  await expect(page.locator('#chapter-label')).toContainText(/optimize/i);
   const middle = await frame(page);
   await scrollTo(page, 1);
   await expect.poll(() => progress(page)).toBeGreaterThan(.98);
@@ -42,7 +42,7 @@ test('chapter buttons jump along the film', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Go to Kit' }).click();
   await expect.poll(() => progress(page)).toBeGreaterThan(.6);
-  await expect(page.locator('#chapter-label')).toContainText('KIT');
+  await expect(page.locator('#chapter-label')).toContainText(/kit/i);
 });
 
 test('with motion off the film still follows the scroll, cutting straight to each frame', async ({ page }) => {

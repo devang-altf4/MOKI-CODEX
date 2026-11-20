@@ -25,9 +25,15 @@ export function resolveClip(files, name, set) {
   throw new Error(`missing ${name}.mp4 in assets-src/film/${set}`);
 }
 
-/** Video filter chain for one clip of one set: watermark removal, optional reversal, frame pick, scale. */
-export function clipFilters({ watermark, reversed, step, lastFrame, keepLast, width }) {
-  const f = [];
+/** ffmpeg trim for skipping a clip's opening frames and/or cutting it after frame N (null when neither). */
+export function trimFilter(skipFrames, trimFrames) {
+  const parts = [skipFrames && `start_frame=${skipFrames}`, trimFrames && `end_frame=${trimFrames}`].filter(Boolean);
+  return parts.length ? [`trim=${parts.join(':')}`, 'setpts=PTS-STARTPTS'] : [];
+}
+
+/** Video filter chain for one clip of one set: optional trim, watermark removal, optional reversal, frame pick, scale. */
+export function clipFilters({ watermark, reversed, step, lastFrame, keepLast, width, trimFrames, skipFrames }) {
+  const f = [...trimFilter(skipFrames, trimFrames)];
   if (watermark) f.push(`delogo=x=${watermark.x}:y=${watermark.y}:w=${watermark.w}:h=${watermark.h}`);
   if (reversed) f.push('reverse');
   f.push(`select='${frameSelect(step, lastFrame, keepLast)}'`, `scale=${width}:-2:flags=lanczos`);
@@ -42,4 +48,19 @@ export function loadOrder(count) {
     if (pass === 0 && !seen.has(count - 1)) { seen.add(count - 1); order.push(count - 1); }
   });
   return order;
+}
+
+/**
+ * filter_complex for the seekable film: each clip cleaned (watermark), reversed if it was generated
+ * backwards, scaled to the set's width, then all joined in order into one continuous video.
+ */
+export function filmVideoFilter(clips, width) {
+  const chains = clips.map((clip, i) => {
+    const f = [...trimFilter(clip.skipFrames, clip.trimFrames)];
+    if (clip.watermark) f.push(`delogo=x=${clip.watermark.x}:y=${clip.watermark.y}:w=${clip.watermark.w}:h=${clip.watermark.h}`);
+    if (clip.reversed) f.push('reverse');
+    f.push(`scale=${width}:-2:flags=lanczos`, 'setsar=1');
+    return `[${i}:v]${f.join(',')}[v${i}]`;
+  });
+  return `${chains.join(';')};${clips.map((_, i) => `[v${i}]`).join('')}concat=n=${clips.length}:v=1:a=0[film]`;
 }
