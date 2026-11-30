@@ -1,6 +1,8 @@
-import film from './film/manifest.js';
+import film from './film/manifest.js?v=20261130b';
 
 document.documentElement.dataset.filmTone = film.tone || 'light';
+const ASSET_V = '20261130b';
+const withV = url => url ? `${url}${url.includes('?') ? '&' : '?'}v=${ASSET_V}` : url;
 
 /*
  * True 60/120 FPS Hardware Scroll Cinema Engine for MOKI Systems.
@@ -57,6 +59,8 @@ class WebCodecsStreamStore {
     this.set = set;
     this.streamMeta = set.stream;
     this.count = set.stream.frames;
+    this.width = set.stream.width || set.width;
+    this.height = set.stream.height || set.height;
     this.fps = set.stream.fps || 48;
     this.gop = set.stream.gop || 8;
     this.frameUs = Math.round(1_000_000 / this.fps);
@@ -71,7 +75,12 @@ class WebCodecsStreamStore {
     this.gopStartOf = new Int32Array(this.count);
     this.gopEndOf = new Int32Array(this.count);
 
-    this.decoded = new Map(); // idx -> VideoFrame
+    // Pooled canvas cache: every decoded VideoFrame is synchronously blitted into a reusable canvas
+    // and closed IMMEDIATELY inside output() so 0 hardware VideoFrame surfaces are ever held open!
+    // This prevents Android MediaCodec & iOS Apple VideoToolbox surface-pool deadlocks completely.
+    this.decoded = new Map(); // idx -> { canvas, ctx }
+    this.freeSlots = [];
+    this.slotGen = 0;
     this.pinned = new Set();
     this.activeGopStart = -1;
     this.activeGopEnd = -1;
@@ -81,6 +90,8 @@ class WebCodecsStreamStore {
     this.decoder = null;
     this.decoderConfig = null;
     this.recoveries = 0;
+    this.firstFrameTimer = 0;
+    this.gotFirstFrame = false;
     this.started = false;
     this.disposed = false;
     this.fellBack = false;
@@ -100,13 +111,14 @@ class WebCodecsStreamStore {
   }
   dispose() {
     this.disposed = true;
+    clearTimeout(this.firstFrameTimer);
     this.controller.abort();
     if (this.decoder) {
       try { if (this.decoder.state !== 'closed') this.decoder.close(); } catch {}
       this.decoder = null;
     }
-    this.decoded.forEach(vf => { try { vf.close(); } catch {} });
     this.decoded.clear();
+    this.freeSlots.length = 0;
     this.pinned.clear();
   }
   setPinned(a, b) {
@@ -120,10 +132,14 @@ class WebCodecsStreamStore {
     this.schedulePump();
   }
   frame(i) {
-    const vf = this.decoded.get(i);
-    if (vf) return vf;
+    const slot = this.decoded.get(i);
+    if (slot) return slot.canvas;
     if (this.loaded[i]) this.schedulePump();
     return null;
+  }
+  getDecodedSurface(i) {
+    const slot = this.decoded.get(i);
+    return slot ? slot.canvas : null;
   }
   onVisibilityResume() {
     if (this.disposed || !this.decoderConfig) return;
@@ -133,10 +149,12 @@ class WebCodecsStreamStore {
     }
   }
   async configureDecoder(codec, avcC) {
+    const base = { codec, description: avcC, codedWidth: this.width, codedHeight: this.height };
     const candidates = [
-      { codec, description: avcC, hardwareAcceleration: 'prefer-hardware', optimizeForLatency: true },
-      { codec, description: avcC, optimizeForLatency: true },
-      { codec, description: avcC },
+      { ...base, hardwareAcceleration: 'prefer-hardware', optimizeForLatency: true },
+      { ...base, hardwareAcceleration: 'no-preference', optimizeForLatency: true },
+      { ...base, optimizeForLatency: true },
+      base,
     ];
     for (const cfg of candidates) {
       try {
@@ -163,10 +181,8 @@ class WebCodecsStreamStore {
   }
   handleDecoderError() {
     if (this.disposed) return;
-    if (this.recoveries < 2 && this.decoderConfig) {
+    if (this.recoveries < 1 && this.decoderConfig) {
       this.recoveries++;
-      this.decoded.forEach(vf => { try { vf.close(); } catch {} });
-      this.decoded.clear();
       try {
         this.recreateDecoder();
         this.schedulePump();
@@ -175,41 +191,91 @@ class WebCodecsStreamStore {
     }
     this.triggerFallback();
   }
-  handleOutput(vf) {
-    if (this.disposed) { try { vf.close(); } catch {} return; }
-    const idx = Math.round(vf.timestamp / this.frameUs);
-    if (idx < 0 || idx >= this.count) { try { vf.close(); } catch {} return; }
-    const prev = this.decoded.get(idx);
-    if (prev && prev !== vf) {
-      // Never close an in-flight pinned frame synchronously if same index somehow arrived twice
-      if (this.pinned.has(idx)) { try { vf.close(); } catch {} return; }
-      try { prev.close(); } catch {}
+  acquireSlot(w, h) {
+    while (this.freeSlots.length) {
+      const s = this.freeSlots.pop();
+      if (s.canvas.width !== w || s.canvas.height !== h) {
+        s.canvas.width = w; s.canvas.height = h;
+      }
+      return s;
     }
-    this.decoded.set(idx, vf);
-    this.evictIfNeeded();
-    this.onUpdate(idx, false);
+    if (this.decoded.size >= this.maxCached) {
+      const victim = this.pickEvictionVictim();
+      if (victim >= 0) {
+        const reused = this.decoded.get(victim);
+        this.decoded.delete(victim);
+        if (reused.canvas.width !== w || reused.canvas.height !== h) {
+          reused.canvas.width = w; reused.canvas.height = h;
+        }
+        return reused;
+      }
+    }
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { alpha: false });
+    return { canvas: c, ctx };
+  }
+  handleOutput(vf) {
+    try {
+      if (this.disposed) return;
+      const idx = Math.round(vf.timestamp / this.frameUs);
+      if (idx < 0 || idx >= this.count) return;
+      const r = vf.visibleRect;
+      const w = (r && r.width) || vf.displayWidth || this.width;
+      const h = (r && r.height) || vf.displayHeight || this.height;
+      if (!w || !h) return;
+      let slot = this.decoded.get(idx);
+      const isNew = !slot;
+      if (!slot) slot = this.acquireSlot(w, h);
+      if (r && r.width && r.height) {
+        slot.ctx.drawImage(vf, r.x, r.y, r.width, r.height, 0, 0, slot.canvas.width, slot.canvas.height);
+      } else {
+        slot.ctx.drawImage(vf, 0, 0, slot.canvas.width, slot.canvas.height);
+      }
+      slot.canvas._gen = ++this.slotGen;
+      if (isNew) this.decoded.set(idx, slot);
+      if (!this.gotFirstFrame) {
+        this.gotFirstFrame = true;
+        clearTimeout(this.firstFrameTimer);
+      }
+      this.evictIfNeeded();
+      this.onUpdate(idx, false);
+    } catch {
+      this.triggerFallback();
+    } finally {
+      try { vf.close(); } catch {}
+    }
+  }
+  pickEvictionVictim() {
+    let victim = -1, worstScore = -1;
+    for (const k of this.decoded.keys()) {
+      if (this.pinned.has(k)) continue;
+      if (k >= this.activeGopStart && k <= this.activeGopEnd) continue;
+      const rel = (k - this.wantIdx) * this.wantDir;
+      const score = rel < 0 ? (-rel) * 4 + 100 : rel;
+      if (score > worstScore) { worstScore = score; victim = k; }
+    }
+    return victim;
   }
   evictIfNeeded() {
     while (this.decoded.size > this.maxCached) {
-      let victim = -1, worstScore = -1;
-      for (const k of this.decoded.keys()) {
-        if (this.pinned.has(k)) continue;
-        if (k >= this.activeGopStart && k <= this.activeGopEnd) continue;
-        const rel = (k - this.wantIdx) * this.wantDir;
-        // Always evict frames behind the current scroll direction before touching ahead prefetch frames
-        const score = rel < 0 ? (-rel) * 4 + 100 : rel;
-        if (score > worstScore) { worstScore = score; victim = k; }
-      }
+      const victim = this.pickEvictionVictim();
       if (victim < 0) break;
       const old = this.decoded.get(victim);
       this.decoded.delete(victim);
-      try { old.close(); } catch {}
+      this.freeSlots.push(old);
     }
   }
   schedulePump() {
     if (this.pumping || this.disposed || !this.decoder || this.decoder.state !== 'configured') return;
     this.pumping = true;
-    this.pump().finally(() => { this.pumping = false; });
+    this.pump().finally(() => {
+      this.pumping = false;
+      // Re-check synchronously in case wantIdx moved while the last flush resolved
+      if (!this.disposed && this.decoder && this.decoder.state === 'configured' && this.pickNextGop()) {
+        this.schedulePump();
+      }
+    });
   }
   gopNeedsDecode(g0, g1) {
     if (g0 < 0 || g0 >= this.count || !this.loaded[g0]) return false;
@@ -275,7 +341,10 @@ class WebCodecsStreamStore {
           fed++;
         }
         if (fed > 0 && !this.disposed && this.decoder && this.decoder.state === 'configured') {
-          await this.decoder.flush();
+          await Promise.race([
+            this.decoder.flush(),
+            new Promise((_, reject) => setTimeout(() => reject(Error('WebCodecs flush timeout')), 1800)),
+          ]);
           if (stats) {
             const ms = performance.now() - t0;
             stats.decodes += fed;
@@ -308,7 +377,7 @@ class WebCodecsStreamStore {
     }
   }
   async streamVideo() {
-    const res = await fetch(this.streamMeta.src, { signal: this.controller.signal });
+    const res = await fetch(withV(this.streamMeta.src), { signal: this.controller.signal });
     if (!res.ok || res.status === 204) throw Error(`Stream HTTP ${res.status}`);
     if (!res.body || !res.body.getReader) {
       const buf = new Uint8Array(await res.arrayBuffer());
@@ -348,6 +417,8 @@ class WebCodecsStreamStore {
           const tableOff = 18 + codecLen + 2 + avcCLen;
           const totalHeader = tableOff + count * 4;
           if (stash.length >= totalHeader) {
+            this.width = dv.getUint16(4, true) || this.width;
+            this.height = dv.getUint16(6, true) || this.height;
             this.fps = fps || this.fps;
             this.gop = gop || this.gop;
             this.frameUs = Math.round(1_000_000 / this.fps);
@@ -362,6 +433,9 @@ class WebCodecsStreamStore {
             headerParsed = true;
             decoderReady = await this.configureDecoder(codec, avcC);
             if (!decoderReady) throw Error(`Unsupported codec ${codec}`);
+            this.firstFrameTimer = setTimeout(() => {
+              if (!this.gotFirstFrame && !this.disposed) this.triggerFallback();
+            }, 3500);
           }
         }
       }
@@ -392,6 +466,11 @@ class WebCodecsStreamStore {
   }
   async consumeWholeBuffer(buf) {
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    this.width = dv.getUint16(4, true) || this.width;
+    this.height = dv.getUint16(6, true) || this.height;
+    this.fps = dv.getUint16(8, true) || this.fps;
+    this.gop = dv.getUint16(10, true) || this.gop;
+    this.frameUs = Math.round(1_000_000 / this.fps);
     const codecLen = dv.getUint16(16, true);
     const avcCLen = dv.getUint16(18 + codecLen, true);
     const tableOff = 18 + codecLen + 2 + avcCLen;
@@ -400,6 +479,9 @@ class WebCodecsStreamStore {
     this.buildGopTables(dv, tableOff, this.count);
     const ok = await this.configureDecoder(codec, avcC);
     if (!ok) throw Error(`Unsupported codec ${codec}`);
+    this.firstFrameTimer = setTimeout(() => {
+      if (!this.gotFirstFrame && !this.disposed) this.triggerFallback();
+    }, 3500);
     let off = tableOff + this.count * 4;
     for (let k = 0; k < this.count && !this.disposed; k++) {
       const len = dv.getUint32(tableOff + k * 4, true) & 0x7fffffff;
@@ -459,7 +541,7 @@ class FrameStore {
     this.onFrame(i);
   }
   async streamPack(url) {
-    const res = await fetch(url, { signal: this.controller.signal });
+    const res = await fetch(withV(url), { signal: this.controller.signal });
     if (!res.ok || res.status === 204) throw Error(`Pack HTTP ${res.status}`);
     if (!res.body || !res.body.getReader) {
       const buf = new Uint8Array(await res.arrayBuffer());
@@ -550,6 +632,9 @@ class FrameStore {
     const blob = this.blobs[i];
     if (blob && !this.decoding.has(i) && !this.disposed) this.enqueueDecode(i, urgent);
     return null;
+  }
+  getDecodedSurface(i) {
+    return this.decoded.get(i) || null;
   }
   enqueueDecode(i, urgent = false) {
     if (this.decoded.has(i) || this.decoding.has(i)) return;
@@ -696,24 +781,28 @@ function createWebGLRenderer(canvas) {
   gl.uniform1i(locs.uTexA, 0);
   gl.uniform1i(locs.uTexB, 1);
 
-  let uploadedA = null, uploadedB = null;
+  let uploadedA = null, uploadedB = null, uploadedGenA = -1, uploadedGenB = -1;
   function render({ bmpA, bmpB, mix, panX, panY, camZoom, camRoll, reduced }) {
     if (!bmpA) return;
     const vw = bmpA.displayWidth || bmpA.width;
     const vh = bmpA.displayHeight || bmpA.height;
     if (!vw || !vh) return;
-    if (bmpA !== uploadedA) {
+    const genA = bmpA._gen ?? 0;
+    if (bmpA !== uploadedA || genA !== uploadedGenA) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texA);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmpA);
       uploadedA = bmpA;
+      uploadedGenA = genA;
     }
     const useB = bmpB && mix > 0.002 && (bmpB.displayWidth || bmpB.width) ? bmpB : null;
-    if (useB && useB !== uploadedB) {
+    const genB = useB ? (useB._gen ?? 0) : -1;
+    if (useB && (useB !== uploadedB || genB !== uploadedGenB)) {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, texB);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, useB);
       uploadedB = useB;
+      uploadedGenB = genB;
     }
     const cw = canvas.width, ch = canvas.height;
     const canvasAspect = cw / Math.max(1, ch), imgAspect = vw / Math.max(1, vh);
@@ -734,7 +823,7 @@ function createWebGLRenderer(canvas) {
   function dispose() {
     gl.deleteTexture(texA); gl.deleteTexture(texB); gl.deleteBuffer(buf); gl.deleteProgram(prog);
   }
-  return { render, dispose, reset() { uploadedA = uploadedB = null; } };
+  return { render, dispose, reset() { uploadedA = uploadedB = null; uploadedGenA = uploadedGenB = -1; } };
 }
 
 export async function createPossibilityEngine(host, onFrame) {
@@ -786,7 +875,7 @@ export async function createPossibilityEngine(host, onFrame) {
     const canWebCodecs = !forceBitmap && targetSet.stream && WebCodecsStreamStore.available();
     if (canWebCodecs) {
       if (stats) stats.decoder = 'webcodecs';
-      const maxCached = isTouchMobile ? 16 : 32;
+      const maxCached = isTouchMobile ? 24 : 32;
       return new WebCodecsStreamStore(targetSet, onStoreUpdate, () => {
         if (disposed || set !== targetSet) return;
         glRenderer?.reset();
@@ -848,10 +937,10 @@ export async function createPossibilityEngine(host, onFrame) {
     const f = clamp(p) * (count - 1);
     const i0 = Math.floor(f), i1 = Math.min(count - 1, i0 + 1);
     const nearestIdx = Math.round(f);
-    if (i0 !== lastIndex) {
-      const dir = lastIndex < 0 ? 1 : (i0 >= lastIndex ? 1 : -1);
-      store.setFocus(i0, dir);
-      lastIndex = i0;
+    if (nearestIdx !== lastIndex) {
+      const dir = lastIndex < 0 ? 1 : (nearestIdx >= lastIndex ? 1 : -1);
+      store.setFocus(nearestIdx, dir);
+      lastIndex = nearestIdx;
     }
     const mix = f - i0;
     updateLumaAtProgress(p);
@@ -867,7 +956,7 @@ export async function createPossibilityEngine(host, onFrame) {
           const near = nearestDecoded(f, store.decoded);
           if (near >= 0) {
             if (stats) stats.fallbacks++;
-            bmpA = store.decoded.get(near);
+            bmpA = store.getDecodedSurface(near);
             usedIdx = near; pinA = near;
           }
         }
@@ -889,7 +978,7 @@ export async function createPossibilityEngine(host, onFrame) {
           const near = nearestDecoded(f, store.decoded);
           if (near >= 0) {
             if (stats) stats.fallbacks++;
-            bmpA = store.decoded.get(near);
+            bmpA = store.getDecodedSurface(near);
             usedIdx = near; pinA = near;
           }
         }
@@ -901,7 +990,7 @@ export async function createPossibilityEngine(host, onFrame) {
           const near = nearestDecoded(f, store.decoded);
           if (near >= 0) {
             if (stats) stats.fallbacks++;
-            bmpA = store.decoded.get(near);
+            bmpA = store.getDecodedSurface(near);
             usedIdx = near; pinA = near;
           }
         }
