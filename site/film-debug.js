@@ -30,7 +30,7 @@ setInterval(() => {
   if (!s) { hud.textContent = 'film not running'; return; }
   hud.textContent = [
     `GPU      ${gpu.replace(/^ANGLE \(|\)$/g, '').slice(0, 70)}${software ? '   <-- NO HARDWARE ACCELERATION' : ''}`,
-    `screen   ${innerWidth}x${innerHeight} @${devicePixelRatio.toFixed(2)}x   canvas ${s.canvas}`,
+    `screen   ${innerWidth}x${innerHeight} @${devicePixelRatio.toFixed(2)}x   canvas ${s.canvas}   ${s.decoder || ''}/${s.mode || ''}`,
     `fps      ${fps}   slow frames (>34ms) ${s.longFrames} of ${s.frames}   worst ${Math.round(s.maxFrameMs)}ms`,
     `decode   avg ${s.decodes ? (s.decodeMs / s.decodes).toFixed(1) : '-'}ms   worst ${Math.round(s.maxDecodeMs)}ms   (${s.decodes} decoded)`,
     `frames   ${s.loaded ? s.loaded() : 0}/${s.count} downloaded   stand-ins while decoding ${s.fallbacks}`,

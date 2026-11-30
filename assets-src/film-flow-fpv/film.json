@@ -1,0 +1,26 @@
+{
+  "tone": "light",
+  "clips": ["c1"],
+  "portrait": {
+    "width": 540,
+    "step": 2,
+    "quality": 76,
+    "packFormat": "jpeg",
+    "packQ": 7,
+    "videoFps": 48,
+    "videoCrf": 25,
+    "gop": 8,
+    "watermark": null
+  },
+  "landscape": {
+    "width": 1440,
+    "step": 2,
+    "quality": 80,
+    "packFormat": "jpeg",
+    "packQ": 7,
+    "videoFps": 48,
+    "videoCrf": 25,
+    "gop": 8,
+    "watermark": null
+  }
+}

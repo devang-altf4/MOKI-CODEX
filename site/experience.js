@@ -11,7 +11,7 @@ $('#engine-year').textContent=String(new Date().getFullYear());
 
 const panels=$$('[data-story]');
 const ranges=[[0,.165],[.19,.355],[.39,.555],[.59,.755],[.79,1.025]];
-const sceneNames=['A different way to work','Map the bigger picture','Optimize for a better rhythm','Kit chosen for you','Integrate so it works together'];
+const sceneNames=['Less busywork. More business.','Map the bigger picture','Optimize for a better rhythm','Kit chosen for you','Integrate so it works together'];
 let engine=null, scrollFrame=0, progress=0, journeyRange=1, modalLocked=false, motionPaused=false;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let motionChoice;
@@ -27,55 +27,82 @@ panels.forEach(panel=>{
   const heading=panel.querySelector('h1,h2');let i=0;
   const tag=el=>{if(el){el.classList.add('cap');el.style.setProperty('--i',i++);}};
   tag(panel.querySelector('.story-label'));
-  heading.innerHTML=heading.innerHTML.split(/<br\s*\/?>/i).map(line=>`<span class="cap-line"><span class="cap" style="--i:${i++}">${line.trim().split(/\s+/).map((word,w)=>`<span class="word" style="--w:${w}">${word}</span>`).join(' ')}</span></span>`).join(' ');
+  heading.innerHTML=heading.innerHTML.split(/<br\s*\/?>/i).map(line=>{
+    let w=0;
+    const html=line.trim().replace(/(<em>[^<]+<\/em>|[^\s<]+)/g,token=>{
+      if(token.startsWith('<em>')){
+        const inner=token.slice(4,-5).trim().split(/\s+/).map(word=>`<span class="word word-accent" style="--w:${w++}"><em>${word}</em></span>`).join(' ');
+        return inner;
+      }
+      return `<span class="word" style="--w:${w++}">${token}</span>`;
+    });
+    return `<span class="cap-line"><span class="cap" style="--i:${i++}">${html}</span></span>`;
+  }).join(' ');
   panel.querySelectorAll(':scope>p,.story-footnote,.story-action').forEach(tag);
 });
-let shownProgress=-1, shownActive=-1;
+const topProgressFill=$('#top-progress-fill'), heroPanel=panels[0], worldEl=$('#engine-world'), chapterButtons=$$('button[data-chapter]');
+let shownProgress=-1, shownActive=-1, lastHeroZoom=-1, hasScrolledState=false;
 const panelState=panels.map(()=>({in:-1,out:-1,visible:null}));
 function showStory(p){
   if(Math.abs(p-shownProgress)<.00005)return;   // the film calls this every frame; only work when the scroll moved
   shownProgress=p;
+  if(topProgressFill)topProgressFill.style.transform=`scaleX(${p.toFixed(4)})`;
+  const heroZoom=smooth(0,.165,p);
+  if(heroPanel&&Math.abs(heroZoom-lastHeroZoom)>.0005){
+    lastHeroZoom=heroZoom;
+    heroPanel.style.setProperty('--hero-zoom',heroZoom.toFixed(4));
+  }
+  const scrolled=p>.014;
+  if(scrolled!==hasScrolledState){hasScrolledState=scrolled;document.body.classList.toggle('has-scrolled',scrolled);}
   let active=p<.185?0:p<.385?1:p<.585?2:p<.785?3:4;
   panels.forEach((panel,i)=>{
     const [start,end]=ranges[i], state=panelState[i];
     // windows overlap the chapter edges, so one caption is still leaving as the next arrives: no empty gap
     const enter=i===0?1:smooth(start-.03,start+.035,p), leave=i===4&&p>.98?0:smooth(end-.035,end+.005,p);
     const visible=enter>.001&&leave<.999;
-    if(Math.abs(enter-state.in)>.0005){panel.style.setProperty('--in',enter.toFixed(4));state.in=enter;}
-    if(Math.abs(leave-state.out)>.0005){panel.style.setProperty('--out',leave.toFixed(4));state.out=leave;}
+    if(visible||state.visible){
+      if(Math.abs(enter-state.in)>.0005){panel.style.setProperty('--in',enter.toFixed(4));state.in=enter;}
+      if(Math.abs(leave-state.out)>.0005){panel.style.setProperty('--out',leave.toFixed(4));state.out=leave;}
+    }
     if(visible!==state.visible){state.visible=visible;panel.style.opacity=visible?'1':'0';panel.classList.toggle('is-current',visible);panel.setAttribute('aria-hidden',String(!visible));}
     if(enter*(1-leave)>.5)active=i;
   });
   if(active===shownActive)return;
   shownActive=active;
-  $('#chapter-number').textContent=`0${active} / 04`;
-  $('#chapter-label').textContent=sceneNames[active];
-  $$('[data-chapter]').forEach(b=>{if(Number(b.dataset.chapter)===active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
-  $('#engine-world').dataset.chapter=String(active);document.body.dataset.chapter=String(active);
+  const numEl=$('#chapter-number'), lblEl=$('#chapter-label');
+  if(numEl)numEl.textContent=`0${active} / 04`;
+  if(lblEl)lblEl.textContent=sceneNames[active];
+  chapterButtons.forEach(b=>{if(Number(b.dataset.chapter)===active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+  worldEl.dataset.chapter=String(active);document.body.dataset.chapter=String(active);
 }
+let isContactState=false;
 function updateJourney(){
   scrollFrame=0;if(modalLocked)return;
   progress=clamp(scrollY/journeyRange);
-  document.body.classList.toggle('is-contact',scrollY>journeyRange+innerHeight*.08);
+  const inContact=scrollY>journeyRange+innerHeight*.08;
+  if(inContact!==isContactState){isContactState=inContact;document.body.classList.toggle('is-contact',inContact);}
   if(engine){engine.setProgress(progress);if(motionPaused)showStory(progress);}else showStory(progress);
 }
-function queueJourney(){if(!scrollFrame)scrollFrame=requestAnimationFrame(updateJourney);}
-function measure(){journeyRange=Math.max(1,$('#journey').offsetHeight-innerHeight);queueJourney();}
+function queueJourney(){updateJourney();}
+function measure(){journeyRange=Math.max(1,$('#journey').offsetHeight-innerHeight);updateJourney();}
 addEventListener('scroll',queueJourney,{passive:true});addEventListener('resize',measure,{passive:true});
 measure();
 function syncMotion(){
-  const button=$('#motion-toggle');button.setAttribute('aria-pressed',String(motionPaused));button.setAttribute('aria-label',motionPaused?'Resume camera motion':'Pause camera motion');
-  button.querySelector('span').textContent=motionPaused?'Motion off':'Motion on';
-  button.querySelector('svg').innerHTML=motionPaused?'<path d="m7 4 8 6-8 6Z"/>':'<path d="M7 5v10M13 5v10"/>';
+  const button=$('#motion-toggle');
+  if(button){
+    button.setAttribute('aria-pressed',String(motionPaused));button.setAttribute('aria-label',motionPaused?'Resume camera motion':'Pause camera motion');
+    button.querySelector('span').textContent=motionPaused?'Motion off':'Motion on';
+    button.querySelector('svg').innerHTML=motionPaused?'<path d="m7 4 8 6-8 6Z"/>':'<path d="M7 5v10M13 5v10"/>';
+  }
   engine?.setPaused(motionPaused);if(motionPaused)showStory(progress);
 }
 syncMotion();
-$('#motion-toggle').addEventListener('click',()=>{motionPaused=!motionPaused;motionChoice=motionPaused?'paused':'on';try{localStorage.setItem('moki-engine-motion',motionChoice);}catch{}syncMotion();});
+$('#motion-toggle')?.addEventListener('click',()=>{motionPaused=!motionPaused;motionChoice=motionPaused?'paused':'on';try{localStorage.setItem('moki-engine-motion',motionChoice);}catch{}syncMotion();});
 reduced.addEventListener('change',()=>{if(!motionChoice){motionPaused=reduced.matches;syncMotion();}measure();});
 function useStaticView(){
   const previous=engine;engine=null;previous?.dispose();
   $('#engine-world').dataset.renderer='static';$('#engine-loading').classList.remove('is-ready');$('#engine-loading').textContent='STATIC VIEW · EXPLORE THE POSSIBILITIES';
-  motionPaused=true;syncMotion();$('#motion-toggle').disabled=true;$('#motion-toggle').querySelector('span').textContent='Static view';document.documentElement.dataset.experienceReady='fallback';showStory(progress);
+  motionPaused=true;syncMotion();const mt=$('#motion-toggle');if(mt){mt.disabled=true;mt.querySelector('span').textContent='Static view';}document.documentElement.dataset.experienceReady='fallback';showStory(progress);
   document.dispatchEvent(new Event('moki:engine-ready'));
 }
 if(/[?&]debug/.test(location.search))import('./film-debug.js');
@@ -90,8 +117,8 @@ createPossibilityEngine($('#engine-world'),p=>{if(!motionPaused)showStory(p);},u
 addEventListener('pagehide',e=>{if(!e.persisted)engine?.dispose();});
 
 const chapterPoints=[0,.255,.455,.655,.885];
-function jumpChapter(chapter){window.scrollTo({top:chapterPoints[chapter]*journeyRange,behavior:motionPaused?'instant':'smooth'});}
-$$('[data-chapter]').forEach(b=>b.addEventListener('click',()=>jumpChapter(Number(b.dataset.chapter))));
+function jumpChapter(chapter){engine?.triggerFlash?.(.95);window.scrollTo({top:chapterPoints[chapter]*journeyRange,behavior:motionPaused?'instant':'smooth'});}
+chapterButtons.forEach(b=>b.addEventListener('click',()=>jumpChapter(Number(b.dataset.chapter))));
 $$('[data-restart]').forEach(b=>b.addEventListener('click',()=>window.scrollTo({top:0,behavior:motionPaused?'instant':'smooth'})));
 $('.engine-brand').addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:motionPaused?'instant':'smooth'});});
 
@@ -115,7 +142,8 @@ const catalogue=$('#catalogue-dialog'), serviceDialog=$('#service-dialog'), enqu
 const projectsDialog=$('#projects-dialog');
 const projects=[
   {name:'VV Global Partners',type:'Brand strategy & culture',url:'https://sample2-ruddy.vercel.app/',image:'vv-global-cinematic'},
-  {name:'The Solenne',type:'Interactive property exploration',url:'https://realestate-3d.vercel.app/',image:'solenne'},
+  {name:'Marie C. Chavez',type:'Immigration law & bilingual practice',url:'https://marie-chavez-law-demo.vercel.app/',image:'marie-chavez-law'},
+  {name:'Brickell Arch',type:'Interactive 3D architectural tower',url:'https://brickell-arch.vercel.app/',image:'brickell-arch'},
   {name:'ALTIMATE',type:'Interior design & build',url:'https://altimate-demo.vercel.app/',image:'altimate'},
   {name:'Bellavierre',type:'Luxury real estate',url:'https://bellavierre-demo.vercel.app/',image:'bellavierre'},
   {name:'Dayaar Real Estate',type:'Property discovery & consulting',url:'https://dayaarrealestate.com/',image:'dayaar'},

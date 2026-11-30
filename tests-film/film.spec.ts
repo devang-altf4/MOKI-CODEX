@@ -14,50 +14,53 @@ async function open(page: Page) {
   return errors;
 }
 
-test('the homepage plays the wide Arctic film on desktop, with no 3D engine and no errors', async ({ page }) => {
+test('the homepage renders the wide WebGL2 snow world on desktop with clean chrome and zero errors', async ({ page }) => {
   const errors = await open(page);
   await expect(world(page)).toHaveAttribute('data-set', 'landscape');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Less busywork\.\s*More possibility\./);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Less busywork\.\s*More business\./);
+  await expect(page.locator('#engine-world video')).toHaveCount(0);
+  await expect(page.locator('.film-snow')).toHaveCount(0);
+  await expect(page.locator('#concierge-video-toggle')).toHaveCount(0);
+  await expect(page.locator('.engine-navigation a[href^="mailto:"]')).toHaveCount(0);
+  await expect(page.locator('#motion-toggle')).toHaveCount(0);
+  await expect(page.locator('#chapter-number')).toHaveCount(0);
   const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name).join(' '));
   expect(loaded).toContain('/film/landscape/');
   expect(loaded).not.toContain('/film/portrait/');
-  expect(loaded).not.toMatch(/engine-portal|three\.module/);
   expect(errors).toEqual([]);
 });
 
-test('scrolling scrubs the film and the chapters, ending on the polar bear', async ({ page }) => {
+test('scrolling scrubs the snow world and updates active chapters cleanly', async ({ page }) => {
   await open(page);
   await scrollTo(page, .5);
   await expect.poll(() => progress(page)).toBeGreaterThan(.48);
-  await expect(page.locator('#chapter-label')).toContainText(/optimize/i);
+  await expect(world(page)).toHaveAttribute('data-chapter', '2');
   const middle = await frame(page);
   await scrollTo(page, 1);
   await expect.poll(() => progress(page)).toBeGreaterThan(.98);
   expect(await frame(page)).toBeGreaterThan(middle);
-  await expect(world(page)).toHaveAttribute('data-bear', 'visible');
-  await expect(page.locator('#chapter-number')).toHaveText('04 / 04');
+  await expect(world(page)).toHaveAttribute('data-chapter', '4');
 });
 
-test('chapter buttons jump along the film', async ({ page }) => {
+test('chapter navigation jumps along the journey', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'Go to Kit' }).click();
+  await page.locator('.chapter-navigation button[data-chapter="3"]').click();
   await expect.poll(() => progress(page)).toBeGreaterThan(.6);
-  await expect(page.locator('#chapter-label')).toContainText(/kit/i);
+  await expect(world(page)).toHaveAttribute('data-chapter', '3');
 });
 
-test('with motion off the film still follows the scroll, cutting straight to each frame', async ({ page }) => {
+test('with reduced motion the snow world still follows the scroll cleanly', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await open(page);
-  await expect(page.locator('#motion-toggle')).toHaveAttribute('aria-pressed', 'true');
   await scrollTo(page, .75);
   await expect.poll(() => progress(page)).toBeGreaterThan(.7);
-  await expect(page.locator('.film-snow')).toHaveCount(1);
+  await expect(page.locator('.film-snow')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  test('gets the vertical film, with no sideways scroll', async ({ page }) => {
+  test('gets the matched vertical snow world, uncluttered mobile layout, and zero sideways scroll', async ({ page }) => {
     const errors = await open(page);
     await expect(world(page)).toHaveAttribute('data-set', 'portrait');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

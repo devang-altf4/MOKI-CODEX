@@ -5,11 +5,14 @@ export function initConcierge({openModal,handoff,openService,enquiry}){
   const launcher=document.querySelector('#concierge-launcher'),video=document.querySelector('#concierge-video');
   const slots=[document.querySelector('#concierge-launcher-media'),document.querySelector('#concierge-full-media')];
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const smallScreen=matchMedia('(max-width:650px)');
   const messages=[],log=document.querySelector('#concierge-messages'),form=document.querySelector('#concierge-chat-form');
   const input=form.elements.message,status=document.querySelector('#concierge-chat-status');
-  let view='welcome',paused=false,pending=null,loaded=false,enabled=false;
+  let view='welcome',pending=null,loaded=false,enabled=false;
   function syncVideo(){
-    const active=enabled&&!paused&&!reduced.matches&&!document.hidden&&(!dialog.open||view==='welcome');
+    // On mobile, keep the 46px circular launcher as a zero-overhead still image; play video only inside the open Welcome dialog
+    const wantsPlay=dialog.open?view==='welcome':!smallScreen.matches;
+    const active=enabled&&!reduced.matches&&!document.hidden&&wantsPlay;
     if(active){if(!loaded){video.src='/videos/concierge/moki-welcome-woman-wide.mp4';loaded=true;}video.play().catch(()=>{});}else video.pause();
   }
   function chooseView(next){
@@ -21,12 +24,11 @@ export function initConcierge({openModal,handoff,openService,enquiry}){
   }
   launcher.addEventListener('click',()=>{
     if(document.querySelector('dialog[open]'))return;
-    video.pause();slots[1].append(video);paused=false;chooseView('welcome');openModal(dialog,launcher);launcher.setAttribute('aria-expanded','true');syncVideo();
+    video.pause();slots[1].append(video);chooseView('welcome');openModal(dialog,launcher);launcher.setAttribute('aria-expanded','true');syncVideo();
   });
   dialog.addEventListener('close',()=>{video.pause();slots[0].append(video);launcher.setAttribute('aria-expanded','false');syncVideo();});
   dialog.querySelectorAll('[data-concierge-tab],[data-concierge-choice]').forEach(b=>b.addEventListener('click',()=>chooseView(b.dataset.conciergeTab||b.dataset.conciergeChoice)));
   document.querySelector('#concierge-minimize').addEventListener('click',()=>{dock.classList.add('is-compact');launcher.focus({preventScroll:true});});
-  document.querySelector('#concierge-video-toggle').addEventListener('click',e=>{paused=!paused;e.currentTarget.textContent=paused?'Play greeting':'Pause greeting';e.currentTarget.setAttribute('aria-pressed',String(paused));syncVideo();});
   dialog.querySelector('[data-concierge-enquiry]').addEventListener('click',()=>handoff(dialog,enquiry));
   dialog.querySelectorAll('[data-booking]').forEach(a=>a.href=CALENDLY_URL);
   dialog.querySelector('[data-team-email]').href=`mailto:${EMAIL}`;
