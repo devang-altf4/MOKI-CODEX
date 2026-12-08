@@ -1,6 +1,6 @@
-import { services, framework, industries, faqs, EMAIL, CALENDLY_URL } from './data.js?v=20261130b';
-import { createPossibilityEngine } from './film-engine.js?v=20261130b';
-import { initConcierge } from './concierge.js?v=20261130b';
+import { services, framework, industries, faqs, EMAIL, CALENDLY_URL } from './data.js?v=20261209a';
+import { createPossibilityEngine } from './film-engine.js?v=20261209a';
+import { initConcierge } from './concierge.js?v=20261209a';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -144,6 +144,7 @@ const projects=[
   {name:'VV Global Partners',type:'Brand strategy & culture',url:'https://sample2-ruddy.vercel.app/',image:'vv-global-cinematic'},
   {name:'Marie C. Chavez',type:'Immigration law & bilingual practice',url:'https://marie-chavez-law-demo.vercel.app/',image:'marie-chavez-law'},
   {name:'Brickell Arch',type:'Interactive 3D architectural tower',url:'https://brickell-arch.vercel.app/',image:'brickell-arch'},
+  {name:'J&J Equity Group',type:'Investment, real estate & settlements',url:'https://jj-equity-demo.vercel.app/',image:'jj-equity'},
   {name:'ALTIMATE',type:'Interior design & build',url:'https://altimate-demo.vercel.app/',image:'altimate'},
   {name:'Bellavierre',type:'Luxury real estate',url:'https://bellavierre-demo.vercel.app/',image:'bellavierre'},
   {name:'Dayaar Real Estate',type:'Property discovery & consulting',url:'https://dayaarrealestate.com/',image:'dayaar'},

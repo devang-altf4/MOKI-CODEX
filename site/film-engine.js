@@ -1,7 +1,7 @@
-import film from './film/manifest.js?v=20261130b';
+import film from './film/manifest.js?v=20261209a';
 
 document.documentElement.dataset.filmTone = film.tone || 'light';
-const ASSET_V = '20261130b';
+const ASSET_V = '20261209a';
 const withV = url => url ? `${url}${url.includes('?') ? '&' : '?'}v=${ASSET_V}` : url;
 
 /*
