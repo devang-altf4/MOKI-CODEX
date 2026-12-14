@@ -152,7 +152,7 @@ const projects=[
 ];
 function renderProjects(){
   if($('#projects-grid').childElementCount)return;
-  $('#projects-grid').innerHTML=projects.map(p=>`<a class="project-card" href="${p.url}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(p.name)}: ${escapeHtml(p.type)}. View website (opens in a new tab)"><div class="project-window"><div class="project-bar" aria-hidden="true"><i></i><i></i><i></i><span>${new URL(p.url).hostname}</span></div><img src="./assets/projects/${p.image}.webp" width="1440" height="900" loading="lazy" decoding="async" alt="${escapeHtml(p.name)} website preview"></div><div class="project-caption"><div><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.type)}</p></div><span class="project-open" aria-hidden="true">View site</span></div></a>`).join('');
+  $('#projects-grid').innerHTML=projects.map(p=>`<a class="project-card" href="${p.url}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(p.name)}: ${escapeHtml(p.type)}. View website (opens in a new tab)"><div class="project-window"><div class="project-bar" aria-hidden="true"><i></i><i></i><i></i><span>${new URL(p.url).hostname}</span></div><img src="./assets/projects/${p.image}.webp?v=20261214b" width="1440" height="900" loading="lazy" decoding="async" alt="${escapeHtml(p.name)} website preview"></div><div class="project-caption"><div><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.type)}</p></div><span class="project-open" aria-hidden="true">View site</span></div></a>`).join('');
 }
 $$('[data-projects]').forEach(b=>b.addEventListener('click',()=>{renderProjects();openModal(projectsDialog,b);}));
 $$('[data-catalogue]').forEach(b=>b.addEventListener('click',()=>openModal(catalogue,b)));
