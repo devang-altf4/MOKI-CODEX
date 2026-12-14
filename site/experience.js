@@ -1,6 +1,7 @@
 import { services, framework, industries, faqs, EMAIL, CALENDLY_URL } from './data.js?v=20261209a';
 import { createPossibilityEngine } from './film-engine.js?v=20261209a';
 import { initConcierge } from './concierge.js?v=20261209a';
+import { projects, PROJECT_PREVIEW_VERSION } from './projects-data.js?v=202612141853';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -140,19 +141,9 @@ dialogs.forEach(d=>{
 
 const catalogue=$('#catalogue-dialog'), serviceDialog=$('#service-dialog'), enquiry=$('#enquiry-dialog'), about=$('#about-dialog'), navigation=$('#engine-nav-dialog');
 const projectsDialog=$('#projects-dialog');
-const projects=[
-  {name:'VV Global Partners',type:'Brand strategy & culture',url:'https://sample2-ruddy.vercel.app/',image:'vv-global-cinematic'},
-  {name:'Marie C. Chavez',type:'Immigration law & bilingual practice',url:'https://marie-chavez-law-demo.vercel.app/',image:'marie-chavez-law'},
-  {name:'Brickell Arch',type:'Interactive 3D architectural tower',url:'https://brickell-arch.vercel.app/',image:'brickell-arch'},
-  {name:'J&J Equity Group',type:'Investment, real estate & settlements',url:'https://jj-equity-demo.vercel.app/',image:'jj-equity'},
-  {name:'ALTIMATE',type:'Interior design & build',url:'https://altimate-demo.vercel.app/',image:'altimate'},
-  {name:'Bellavierre',type:'Luxury real estate',url:'https://bellavierre-demo.vercel.app/',image:'bellavierre'},
-  {name:'Dayaar Real Estate',type:'Property discovery & consulting',url:'https://dayaarrealestate.com/',image:'dayaar'},
-  {name:'Alamera Properties',type:'Dubai real estate & property discovery',url:'https://alameraproperties-demo.vercel.app/',image:'alamera'},
-];
 function renderProjects(){
   if($('#projects-grid').childElementCount)return;
-  $('#projects-grid').innerHTML=projects.map(p=>`<a class="project-card" href="${p.url}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(p.name)}: ${escapeHtml(p.type)}. View website (opens in a new tab)"><div class="project-window"><div class="project-bar" aria-hidden="true"><i></i><i></i><i></i><span>${new URL(p.url).hostname}</span></div><img src="./assets/projects/${p.image}.webp?v=20261214b" width="1440" height="900" loading="lazy" decoding="async" alt="${escapeHtml(p.name)} website preview"></div><div class="project-caption"><div><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.type)}</p></div><span class="project-open" aria-hidden="true">View site</span></div></a>`).join('');
+  $('#projects-grid').innerHTML=projects.map(p=>`<a class="project-card" href="${p.url}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(p.name)}: ${escapeHtml(p.type)}. View website (opens in a new tab)"><div class="project-window"><div class="project-bar" aria-hidden="true"><i></i><i></i><i></i><span>${new URL(p.url).hostname}</span></div><img src="./assets/projects/${p.image}.webp?v=${PROJECT_PREVIEW_VERSION}" width="1440" height="900" loading="lazy" decoding="async" alt="${escapeHtml(p.name)} website preview"></div><div class="project-caption"><div><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.type)}</p></div><span class="project-open" aria-hidden="true">View site</span></div></a>`).join('');
 }
 $$('[data-projects]').forEach(b=>b.addEventListener('click',()=>{renderProjects();openModal(projectsDialog,b);}));
 $$('[data-catalogue]').forEach(b=>b.addEventListener('click',()=>openModal(catalogue,b)));
