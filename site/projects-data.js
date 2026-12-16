@@ -1,5 +1,5 @@
 // Single source of truth for the "Our projects" gallery and scripts/refresh-project-previews.mjs.
-export const PROJECT_PREVIEW_VERSION = '202612160147';
+export const PROJECT_PREVIEW_VERSION = '202612161632';
 
 export const projects = [
   { name: 'VV Global Partners', type: 'Brand strategy & culture', url: 'https://sample2-ruddy.vercel.app/', image: 'vv-global-cinematic' },
