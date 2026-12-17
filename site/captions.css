@@ -418,8 +418,21 @@ html[data-film-tone=light] .engine-body .engine-contact .contact-location{
 }
 html[data-film-tone=light] .engine-body .engine-contact .contact-location,
 html[data-film-tone=light] .engine-body .engine-contact footer,
-html[data-film-tone=light] .engine-body .engine-contact footer>button{
+html[data-film-tone=light] .engine-body .engine-contact footer>button,
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>a,
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button{
   color:var(--ink-muted);font-family:var(--text);font-weight:500;
+}
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 18px;
+}
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>a,
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button{
+  padding:8px 0;font-size:inherit;transition:color .2s ease;
+}
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>a:hover,
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button:hover{
+  color:var(--ink-accent);
 }
 
 html[data-film-tone=light] .concierge-dock{
@@ -517,7 +530,18 @@ html[data-film-tone=light] .engine-body dialog{scrollbar-width:thin;scrollbar-co
   }
   html[data-film-tone=light] .engine-body.is-contact .concierge-dock,
   html[data-film-tone=light] .engine-body.is-contact .concierge-dock.is-compact{
-    right:16px;bottom:62px;
+    right:16px;bottom:92px;
+  }
+  html[data-film-tone=light] .engine-body .engine-contact footer{
+    flex-direction:column;align-items:center;gap:4px;bottom:16px;
+  }
+  html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links{
+    gap:2px 12px;
+  }
+  html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>a,
+  html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button,
+  html[data-film-tone=light] .engine-body .engine-contact footer>button{
+    padding:4px 0;
   }
 }
 

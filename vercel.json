@@ -26,6 +26,20 @@
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }
+      ]
     }
   ],
   "rewrites": [
@@ -34,7 +48,31 @@
       "destination": "/index.html"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/solutions",
+      "destination": "/legacy.html"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/legacy.html"
+    },
+    {
+      "source": "/industries",
+      "destination": "/legacy.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/legacy.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/legacy.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/legacy.html"
+    },
+    {
+      "source": "/type-study",
       "destination": "/legacy.html"
     }
   ]

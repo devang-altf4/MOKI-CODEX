@@ -19,13 +19,82 @@ const serviceIcons = [BrainCircuit, Workflow, MessageSquare, ChartNoAxesCombined
 const industryIcons = [Building2, BriefcaseBusiness, Factory, Megaphone, Wrench, Rocket];
 const links = [['/solutions', 'Solutions'], ['/how-it-works', 'Our method'], ['/industries', 'Industries'], ['/about', 'About']] as const;
 
+const ROUTE_SEO: Record<string, { title: string; description: string; robots?: string }> = {
+  '/': {
+    title: 'MOKI Systems — AI, Automation & Connected Business',
+    description: 'MOKI Systems builds practical AI, workflow automation, custom websites, and connected business systems. Based in Brickell, Miami and working worldwide.',
+  },
+  '/solutions': {
+    title: 'AI, Automation & Digital Solutions | MOKI Systems',
+    description: 'Explore nine practical AI consulting, workflow automation, AI agent, data BI, CRM, web development, and SEO solutions built by MOKI Systems in Brickell, Miami.',
+  },
+  '/how-it-works': {
+    title: 'The MOKI Method — Map, Optimize, Kit, Integrate | MOKI Systems',
+    description: 'Discover how MOKI Systems turns scattered workflows into one connected business system through Map, Optimize, Kit, and Integrate.',
+  },
+  '/industries': {
+    title: 'Industry AI & Automation Solutions | MOKI Systems',
+    description: 'Tailored AI, automation, and analytics systems for commercial real estate, professional services, manufacturing, agencies, home services, and growing businesses.',
+  },
+  '/about': {
+    title: 'About MOKI Systems — Brickell, Miami AI & Automation Partner',
+    description: 'MOKI Systems is a Brickell, Miami technology partner bringing practical AI, automation, data, and digital systems to growing businesses worldwide.',
+  },
+  '/contact': {
+    title: 'Contact MOKI Systems — Book a Free Discovery Call',
+    description: 'Connect with MOKI Systems in Brickell, Miami. Book a free discovery call or send an enquiry about AI, automation, or web development.',
+  },
+  '/privacy': {
+    title: 'Privacy Information | MOKI Systems',
+    description: 'How MOKI Systems LLC handles contact enquiries, Calendly bookings, and MOKI AI chat conversations.',
+  },
+  '/type-study': {
+    title: 'Typography Directions | MOKI Systems',
+    description: 'Internal typography reference for MOKI Systems.',
+    robots: 'noindex,nofollow',
+  },
+};
+
+function setMetaTag(attr: 'name' | 'property', key: string, value: string) {
+  let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', value);
+}
+
 function RouteEffects() {
   const { pathname, hash, search } = useLocation();
   useEffect(() => {
-    const titles: Record<string, string> = { '/': 'Less busywork. More business.', '/solutions': 'AI, automation & digital solutions', '/how-it-works': 'The MOKI method', '/industries': 'Built around your industry', '/about': 'Business first. Technology second.', '/contact': 'Let’s make work flow', '/privacy': 'Privacy', '/type-study': 'Typography directions' };
+    const cleanPath = pathname !== '/' && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    const seo = ROUTE_SEO[cleanPath];
     const type = new URLSearchParams(search).get('type');
     if (type && ['a', 'b', 'c'].includes(type)) document.documentElement.dataset.type = type;
-    document.title = `Moki Systems — ${titles[pathname] || 'Page not found'}`;
+
+    const title = seo ? seo.title : 'Page Not Found | MOKI Systems';
+    const description = seo ? seo.description : ROUTE_SEO['/'].description;
+    const robots = seo ? (seo.robots || 'index,follow,max-image-preview:large,max-snippet:-1') : 'noindex,nofollow';
+    const canonicalUrl = `https://www.mokisystems.us${cleanPath === '/' ? '/' : cleanPath}`;
+
+    document.title = title;
+    setMetaTag('name', 'description', description);
+    setMetaTag('name', 'robots', robots);
+    setMetaTag('property', 'og:title', title);
+    setMetaTag('property', 'og:description', description);
+    setMetaTag('property', 'og:url', canonicalUrl);
+    setMetaTag('name', 'twitter:title', title);
+    setMetaTag('name', 'twitter:description', description);
+
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (hash) {
       const timer = setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' }), 100);
@@ -156,7 +225,7 @@ function AboutPage() {
 
 
 function PrivacyPage() {
-  return <><PageIntro eyebrow="CLEAR AND SIMPLE" title="Your information." accent="Your choice." description="How this Moki Systems website preview handles information." /><section className="legal-copy section-space"><div className="container"><p className="mono">WEBSITE PREVIEW · OCTOBER 2026</p><h2>Contacting Moki</h2><p>When you submit the contact enquiry form, your name, email address, business name, selected services, and description are sent securely to the MOKI server and saved in MongoDB Atlas, along with the submission time and the page where you submitted. MOKI uses these details to respond to your enquiry and arrange a conversation. Submitting does not book a meeting or send an email automatically. You can also open or copy an email draft and choose whether to send it yourself. Your email provider’s privacy terms apply to that service. For appointments, the demo and discovery-call buttons open Mohak’s Calendly page, where you choose a time and enter your details under Calendly’s privacy terms. Contact-form details are not forwarded automatically. Please share general business information, not passwords or sensitive customer records. To ask about access to or removal of an enquiry, contact MOKI using the email below.</p><h2>Moki AI guide</h2><p>When you send a chat message, your message and the recent conversation are sent through the Moki server to Google Gemini to generate a reply. The website does not save chat transcripts to a database or browser storage. Form submissions are handled separately as described above. Please avoid sharing private customer information, passwords, or sensitive records. Google processes messages under the terms and data settings of the configured Gemini account. AI replies may be imperfect; confirm project details with the Moki team.</p><h2>Analytics, cookies, and storage</h2><p>This preview does not include advertising trackers, analytics scripts, marketing cookies, or a customer account system. Your light or dark appearance preference is saved in this browser so the site can remember your choice. Form entries and chat messages are not saved to browser storage. Booking links take you to Calendly only when you choose them; no booking popup appears automatically. Temporary request counts are kept on the server to limit abuse; these do not include form or chat contents. Your hosting provider may process ordinary connection information to serve the site.</p><h2>Before a public launch</h2><p>Automated email delivery, CRM connections, and analytics are not connected. These integrations would require their own configuration and an updated privacy notice. This page describes the current preview, not a future production service.</p><h2>Questions</h2><p>Contact Moki Systems LLC at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p></div></section></>;
+  return <><PageIntro eyebrow="CLEAR AND SIMPLE" title="Your information." accent="Your choice." description="How MOKI Systems LLC handles contact enquiries, bookings, and AI chat messages." /><section className="legal-copy section-space"><div className="container"><p className="mono">MOKI SYSTEMS LLC · PRIVACY INFORMATION</p><h2>Contacting MOKI</h2><p>When you submit the contact enquiry form, your name, email address, business name, selected services, and description are sent securely to the MOKI server and saved in MongoDB Atlas, along with the submission time and the page where you submitted. MOKI uses these details to respond to your enquiry and arrange a conversation. Submitting does not book a meeting or send an email automatically. You can also open or copy an email draft and choose whether to send it yourself. Your email provider’s privacy terms apply to that service. For appointments, the demo and discovery-call buttons open Mohak’s Calendly page, where you choose a time and enter your details under Calendly’s privacy terms. Please share general business information, not passwords or sensitive customer records. To ask about access to or removal of an enquiry, contact MOKI using the email below.</p><h2>MOKI AI guide</h2><p>When you send a chat message, your message and the recent conversation are sent through the MOKI server to Google Gemini to generate a reply. The website does not save chat transcripts to a database or browser storage. Form submissions are handled separately as described above. Please avoid sharing private customer information, passwords, or sensitive records. Google processes messages under the terms and data settings of the configured Gemini account. AI replies may be imperfect; confirm project details with the MOKI team.</p><h2>Analytics, cookies, and storage</h2><p>This website does not use third-party advertising trackers, marketing cookies, or a customer account system. Your light or dark appearance preference and motion preference may be saved in this browser so the site remembers your choice. Booking links open Calendly only when you choose them. Temporary request counts are kept on the server to prevent abuse; these do not include form or chat contents. Our hosting provider processes ordinary connection information to serve the site.</p><h2>Questions</h2><p>Contact MOKI Systems LLC at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p></div></section></>;
 }
 
 function NotFound() {
