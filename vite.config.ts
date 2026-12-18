@@ -10,7 +10,8 @@ export default defineConfig(({ mode }) => {
   const api = { name: 'moki-api', configureServer(server: any) { server.middlewares.use('/api/chat', assistant); server.middlewares.use('/api/leads', leads); }, configurePreviewServer(server: any) {
     server.middlewares.use('/api/chat', assistant); server.middlewares.use('/api/leads', leads);
     server.middlewares.use((req: any, _res: any, next: any) => {
-      if (/^\/(solutions|how-it-works|industries|about|contact|privacy|type-study)(?:[/?]|$)/.test(req.url || '')) req.url = '/legacy.html';
+      const m = (req.url || '').match(/^\/(solutions|how-it-works|industries|about|contact|privacy|type-study)(?:\/)?(?:\?|$)/);
+      if (m) req.url = `/${m[1]}/index.html`;
       next();
     });
   } };

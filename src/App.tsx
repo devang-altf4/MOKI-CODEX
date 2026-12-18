@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, BrainCircuit, BriefcaseBusiness, Building2, CalendarDays, Check, CheckCircle2, ChevronRight, Factory, Layers3, Mail, MapPin, Menu, MessageSquare, Search, ShieldCheck, Sparkles, UsersRound, Workflow, Wrench, X, ChartNoAxesCombined, PanelTop, Megaphone, Rocket } from 'lucide-react';
 import gsap from 'gsap';
-import { CALENDLY_URL, challenges, EMAIL, faqs, framework, industries, services } from './content';
+import { CALENDLY_URL, challenges, EMAIL, faqs, framework, industries, INSTAGRAM_URL, LINKEDIN_URL, PHONE_DISPLAY, PHONE_TEL, services } from './content';
 import Logo from './components/Logo';
 import ContactPage from './components/ContactPage';
 import { ThemeToggle } from './components/Theme';
@@ -191,7 +191,7 @@ function ClosingCta() {
 }
 
 function Footer() {
-  return <footer className="site-footer"><div className="container"><div className="footer-main"><div className="footer-brand"><a href="/" aria-label="MOKI Systems home"><Logo /></a><p>Smarter Systems.<br />Simpler Business.</p></div><div className="footer-links"><p className="mono">EXPLORE</p>{links.map(([to, name]) => <Link to={to} key={to}>{name}</Link>)}</div><div className="footer-contact"><p className="mono">A GOOD PLACE TO START</p><a href={`mailto:${EMAIL}`}>{EMAIL}</a><span>Brickell, Miami, USA<br />Connected worldwide.</span><Link to="/contact" className="button button-primary footer-call">Let’s make work flow</Link><a className="demo-footer-button" href={CALENDLY_URL}>Request a demo</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Moki Systems LLC</span><span>BUSINESS FIRST. TECHNOLOGY WITH PURPOSE.</span><Link to="/privacy">Privacy</Link><button aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}><ArrowUp size={15} /></button></div></div></footer>;
+  return <footer className="site-footer"><div className="container"><div className="footer-main"><div className="footer-brand"><a href="/" aria-label="MOKI Systems home"><Logo /></a><p>Smarter Systems.<br />Simpler Business.</p></div><div className="footer-links"><p className="mono">EXPLORE</p>{links.map(([to, name]) => <Link to={to} key={to}>{name}</Link>)}</div><div className="footer-contact"><p className="mono">A GOOD PLACE TO START</p><a href={`mailto:${EMAIL}`}>{EMAIL}</a><a className="footer-phone" href={`tel:${PHONE_TEL}`}>{PHONE_DISPLAY}</a><span>Brickell, Miami, USA<br />Connected worldwide.</span><Link to="/contact" className="button button-primary footer-call">Let’s make work flow</Link><a className="demo-footer-button" href={CALENDLY_URL}>Request a demo</a><div className="footer-social"><a href={LINKEDIN_URL} target="_blank" rel="me noopener noreferrer">LinkedIn</a><a href={INSTAGRAM_URL} target="_blank" rel="me noopener noreferrer">Instagram</a></div></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} MOKI Systems LLC</span><span>BUSINESS FIRST. TECHNOLOGY WITH PURPOSE.</span><Link to="/privacy">Privacy</Link><button aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}><ArrowUp size={15} /></button></div></div></footer>;
 }
 
 function Home() {

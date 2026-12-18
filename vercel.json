@@ -49,31 +49,31 @@
     },
     {
       "source": "/solutions",
-      "destination": "/legacy.html"
+      "destination": "/solutions/index.html"
     },
     {
       "source": "/how-it-works",
-      "destination": "/legacy.html"
+      "destination": "/how-it-works/index.html"
     },
     {
       "source": "/industries",
-      "destination": "/legacy.html"
+      "destination": "/industries/index.html"
     },
     {
       "source": "/about",
-      "destination": "/legacy.html"
+      "destination": "/about/index.html"
     },
     {
       "source": "/contact",
-      "destination": "/legacy.html"
+      "destination": "/contact/index.html"
     },
     {
       "source": "/privacy",
-      "destination": "/legacy.html"
+      "destination": "/privacy/index.html"
     },
     {
       "source": "/type-study",
-      "destination": "/legacy.html"
+      "destination": "/type-study/index.html"
     }
   ]
 }

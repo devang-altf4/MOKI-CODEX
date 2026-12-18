@@ -420,18 +420,27 @@ html[data-film-tone=light] .engine-body .engine-contact .contact-location,
 html[data-film-tone=light] .engine-body .engine-contact footer,
 html[data-film-tone=light] .engine-body .engine-contact footer>button,
 html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>a,
-html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button{
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button,
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-social>a{
   color:var(--ink-muted);font-family:var(--text);font-weight:500;
 }
 html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 18px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 16px;
+}
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-social{
+  display:inline-flex;align-items:center;gap:16px;
+}
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-sep{
+  opacity:.42;user-select:none;
 }
 html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>a,
-html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button{
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button,
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-social>a{
   padding:8px 0;font-size:inherit;transition:color .2s ease;
 }
 html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>a:hover,
-html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button:hover{
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button:hover,
+html[data-film-tone=light] .engine-body .engine-contact .contact-footer-social>a:hover{
   color:var(--ink-accent);
 }
 
@@ -440,11 +449,14 @@ html[data-film-tone=light] .concierge-dock{
   transition:bottom .25s ease;
 }
 html[data-film-tone=light] .engine-body.is-contact .concierge-dock{
-  bottom:72px;
+  bottom:76px;
 }
 html[data-film-tone=light] .concierge-launcher{border-color:rgba(255,255,255,.92)}
 html[data-film-tone=light] .engine-body dialog{scrollbar-width:thin;scrollbar-color:rgba(5,20,43,.24) transparent}
 
+@media(max-width:960px){
+  html[data-film-tone=light] .engine-body.is-contact .concierge-dock{bottom:94px}
+}
 @media(max-width:900px){
   html[data-film-tone=light] .engine-body .engine-header{top:20px;left:24px;right:24px}
 }
@@ -528,9 +540,12 @@ html[data-film-tone=light] .engine-body dialog{scrollbar-width:thin;scrollbar-co
   html[data-film-tone=light] .concierge-dock.is-compact{
     right:16px;bottom:22px;width:46px;height:46px;border-radius:50%;
   }
+  html[data-film-tone=light] .engine-body .engine-contact{
+    padding-bottom:140px;
+  }
   html[data-film-tone=light] .engine-body.is-contact .concierge-dock,
   html[data-film-tone=light] .engine-body.is-contact .concierge-dock.is-compact{
-    right:16px;bottom:92px;
+    right:16px;bottom:126px;
   }
   html[data-film-tone=light] .engine-body .engine-contact footer{
     flex-direction:column;align-items:center;gap:4px;bottom:16px;
@@ -538,8 +553,15 @@ html[data-film-tone=light] .engine-body dialog{scrollbar-width:thin;scrollbar-co
   html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links{
     gap:2px 12px;
   }
+  html[data-film-tone=light] .engine-body .engine-contact .contact-footer-social{
+    gap:12px;
+  }
+  html[data-film-tone=light] .engine-body .engine-contact .contact-footer-sep{
+    display:none;
+  }
   html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>a,
   html[data-film-tone=light] .engine-body .engine-contact .contact-footer-links>button,
+  html[data-film-tone=light] .engine-body .engine-contact .contact-footer-social>a,
   html[data-film-tone=light] .engine-body .engine-contact footer>button{
     padding:4px 0;
   }

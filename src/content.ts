@@ -1,5 +1,12 @@
 export const EMAIL = 'mohak@mokisystems.us';
 export const CALENDLY_URL = 'https://calendly.com/mohak-mokisystems/30min';
+export const LINKEDIN_URL = 'https://www.linkedin.com/company/moki-systems-llc/';
+export const INSTAGRAM_URL = 'https://www.instagram.com/mokisystems/';
+// Must match the Google Business Profile exactly (name, address, phone consistency).
+// Google Business Profile, by its permanent Knowledge Graph ID.
+export const GOOGLE_BUSINESS_URL = 'https://www.google.com/search?kgmid=/g/11_2gbmvqn';
+export const PHONE_DISPLAY = '+1 561-719-2966';
+export const PHONE_TEL = '+15617192966';
 
 export const services = [
   { id: 'ai-strategy', name: 'AI consulting & strategy', short: 'A clear place to start.', description: 'Find where AI can actually help your business. We assess your workflows, choose practical opportunities, and build a plan around your goals.', examples: ['AI readiness assessments', 'Technology recommendations', 'Implementation roadmaps'], group: 'Intelligence' },
