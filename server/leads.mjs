@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { saveMongoLead } from './leads-store.mjs';
+import { notifyDiscordLead } from './discord.mjs';
 
 const services = new Set(['ai-strategy', 'workflow-automation', 'ai-agents', 'data-bi', 'crm-sales', 'marketing-automation', 'industry-solutions', 'web-development', 'seo']);
 const sources = new Set(['demo-popup', 'contact-page']);
 const unavailable = 'Your request could not be saved right now. Please retry, or use the email draft below.';
 
-export function createLeadsHandler({ getConfig = () => process.env, saveLead = saveMongoLead, now = Date.now } = {}) {
+export function createLeadsHandler({ getConfig = () => process.env, saveLead = saveMongoLead, notifyLead = notifyDiscordLead, now = Date.now } = {}) {
   const visitors = new Map();
   let windowEnd = 0, count = 0, active = 0;
   return async function leads(req, res) {
@@ -64,6 +65,12 @@ export function createLeadsHandler({ getConfig = () => process.env, saveLead = s
     try {
       const result = await saveLead(lead, config);
       if (result.conflict) return send(409, { error: 'This form changed during a retry. Edit a field and submit it again.' });
+      // Alert only for a first save, so retries of the same enquiry never post twice.
+      // Awaited (with its own short timeout) because Vercel may stop work after the response.
+      if (result.created) {
+        const { requestHash, ...alert } = lead;
+        await notifyLead(alert, config).catch(() => {});
+      }
       return send(200, { saved: true, reference: lead.requestId });
     } catch {
       // Never return connection strings, credentials, submitted details, or driver errors.

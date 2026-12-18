@@ -56,6 +56,25 @@ add the same token as a Script property, run `installAutoSync` once. The Leads t
 then refreshes every 15 minutes, oldest first, so notes in column K onwards stay
 aligned. Rotate the token by changing it on Vercel and in the Script property.
 
+## Discord lead alerts
+
+Each new enquiry is also posted to a Discord channel (for example `#lead-alerts`)
+through a channel webhook, right after MongoDB confirms the save. No bot or
+extra server is involved; `server/discord.mjs` sends one message per enquiry.
+
+1. In Discord: channel settings → **Integrations → Webhooks → New Webhook**,
+   pick the channel, then **Copy Webhook URL**.
+2. In Vercel: Project → **Settings → Environment Variables**, add
+   `DISCORD_LEADS_WEBHOOK_URL` (server-only, Production) with that URL.
+3. Redeploy, then submit a labelled test enquiry on the live site.
+
+Alerts are optional: with the variable unset, nothing is sent. Only the first
+save of an enquiry alerts (retries do not), mentions such as `@everyone` in
+visitor text never ping, and a Discord failure or slow response (3 s limit)
+never blocks or changes the visitor's result. Treat the webhook URL as a secret:
+anyone holding it can post to the channel. If it leaks, delete the webhook in
+Discord and create a new one.
+
 ## Before an approved release
 
 1. Add `MONGODB_URI` and `MONGODB_DATABASE` to the intended Vercel environment.

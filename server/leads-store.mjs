@@ -25,20 +25,22 @@ export function createMongoLeadStore() {
     }
     const connected = await connecting;
     const leads = connected.db(database).collection('demo_requests', { writeConcern: { w: 'majority', wtimeoutMS: 8000 } });
-    let record;
+    let record, created = false;
     try {
-      record = await leads.findOneAndUpdate(
+      const result = await leads.findOneAndUpdate(
         { _id: lead.requestId },
         { $setOnInsert: { ...lead, createdAt: new Date(), status: 'new' } },
-        { upsert: true, returnDocument: 'after', projection: { requestHash: 1 }, maxTimeMS: 8000 },
+        { upsert: true, returnDocument: 'after', projection: { requestHash: 1 }, maxTimeMS: 8000, includeResultMetadata: true },
       );
+      record = result.value;
+      created = result.lastErrorObject?.updatedExisting === false;
     } catch (error) {
       // Concurrent retries with the same ID must never create two enquiries.
       if (error.code !== 11000) throw error;
       record = await leads.findOne({ _id: lead.requestId }, { projection: { requestHash: 1 }, maxTimeMS: 8000 });
     }
     if (!record) throw Error('Save not confirmed');
-    return { conflict: record.requestHash !== lead.requestHash };
+    return { conflict: record.requestHash !== lead.requestHash, created };
   };
 }
 

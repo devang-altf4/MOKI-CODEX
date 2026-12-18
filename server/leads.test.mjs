@@ -7,13 +7,13 @@ import { createLeadsHandler } from './leads.mjs';
 const enquiry = () => ({ name: ' Preview Tester ', email: 'TESTER@example.com', company: 'Example Business', challenge: 'We would like a clearer website and an easier enquiry process.', services: ['web-development'], website: '', source: 'demo-popup', page: '/', requestId: randomUUID() });
 const config = { MONGODB_URI: 'mongodb://private-test-credential', MONGODB_DATABASE: 'moki_test' };
 function fixture(options = {}) {
-  const calls = [], records = new Map();
+  const calls = [], records = new Map(), alerts = [];
   const handler = createLeadsHandler({ getConfig: () => config, saveLead: async lead => {
     calls.push(lead);
     const previous = records.get(lead.requestId);
     if (!previous) records.set(lead.requestId, lead);
-    return { conflict: Boolean(previous && previous.requestHash !== lead.requestHash) };
-  }, ...options });
+    return { conflict: Boolean(previous && previous.requestHash !== lead.requestHash), created: !previous };
+  }, notifyLead: async lead => { alerts.push(lead); return true; }, ...options });
   const request = async (body = enquiry(), { method = 'POST', headers = {}, streamed = false, raw } = {}) => {
     const req = Readable.from([Buffer.from(raw ?? JSON.stringify(body))]);
     req.method = method; req.headers = { host: 'moki.test', origin: 'https://moki.test', 'content-type': 'application/json', ...headers };
@@ -23,7 +23,7 @@ function fixture(options = {}) {
     await handler(req, response);
     return response;
   };
-  return { request, calls, records };
+  return { request, calls, records, alerts };
 }
 
 test('saves only validated fields and confirms the database result without exposing credentials', async () => {
@@ -153,4 +153,29 @@ test('limits submissions and allows them again after the request window expires'
   assert.equal(calls.length, 8);
   time += 16 * 60_000;
   assert.equal((await request()).status, 200);
+});
+
+test('sends one Discord alert per new enquiry, without the internal hash, and none for retries or conflicts', async () => {
+  const { request, alerts } = fixture();
+  const input = enquiry();
+  assert.equal((await request(input)).status, 200);
+  assert.equal((await request(input)).status, 200);
+  assert.equal((await request({ ...input, company: 'Different Business' })).status, 409);
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].name, 'Preview Tester');
+  assert.equal(alerts[0].requestHash, undefined);
+});
+
+test('a failing Discord alert never blocks a saved enquiry', async () => {
+  const { request } = fixture({ notifyLead: async () => { throw Error('discord down'); } });
+  const response = await request();
+  assert.equal(response.status, 200);
+  assert.equal(response.body.saved, true);
+});
+
+test('no alert when the save fails', async () => {
+  const alerts = [];
+  const { request } = fixture({ saveLead: async () => { throw Error('db down'); }, notifyLead: async lead => { alerts.push(lead); } });
+  assert.equal((await request()).status, 503);
+  assert.equal(alerts.length, 0);
 });
