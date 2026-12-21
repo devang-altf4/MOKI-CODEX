@@ -1,7 +1,7 @@
 import { services, framework, industries, faqs, EMAIL, CALENDLY_URL } from './data.js?v=20261209a';
 import { createPossibilityEngine } from './film-engine.js?v=20261209a';
 import { initConcierge } from './concierge.js?v=20261209a';
-import { projects, PROJECT_PREVIEW_VERSION } from './projects-data.js?v=202612201127';
+import { projects, PROJECT_PREVIEW_VERSION } from './projects-data.js?v=202612211352';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
