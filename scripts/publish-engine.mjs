@@ -1,11 +1,14 @@
 import { cp, copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-// Single source of truth: the React site and these pre-rendered pages share src/content.ts.
+// Single source of truth: the React site, pre-rendered pages, and llms*.txt guides share
+// src/content.ts and site/projects-data.js so copy and entities can never drift.
 // (Node 22.18+/24 loads .ts directly; Vercel builds on Node 24.)
 import {
   CALENDLY_URL,
+  challenges,
   EMAIL,
+  faqs,
   framework,
   GOOGLE_BUSINESS_URL,
   industries,
@@ -15,11 +18,27 @@ import {
   PHONE_TEL,
   services,
 } from '../src/content.ts';
+import { projects } from '../site/projects-data.js';
 
 const ORIGIN = 'https://www.mokisystems.us';
 const PUBLIC_ROBOTS = 'index,follow,max-image-preview:large,max-snippet:-1';
+const PHONE_SCHEMA = '+1-561-719-2966';
 
 const SAME_AS = [LINKEDIN_URL, INSTAGRAM_URL, GOOGLE_BUSINESS_URL];
+
+const KNOWS_ABOUT = [
+  'Artificial Intelligence Consulting',
+  'Workflow Automation',
+  'AI Agents and Chatbots',
+  'Data Analytics and Business Intelligence',
+  'CRM and Sales Automation',
+  'Marketing Automation',
+  'Custom Website Development',
+  'Technical Search Engine Optimization',
+  'Commercial Real Estate Document Automation',
+];
+
+const AREA_SERVED = ['Brickell, Miami', 'United States', 'India', 'Worldwide'];
 
 const ORGANIZATION_SCHEMA = {
   '@type': 'Organization',
@@ -31,7 +50,7 @@ const ORGANIZATION_SCHEMA = {
   logo: `${ORIGIN}/assets/logo.svg`,
   image: `${ORIGIN}/film/share.jpg`,
   email: `mailto:${EMAIL}`,
-  telephone: '+1-561-719-2966',
+  telephone: PHONE_SCHEMA,
   description:
     'MOKI Systems brings practical AI consulting, workflow automation, AI agents, data analytics, custom websites, and connected business systems to growing businesses.',
   address: {
@@ -40,7 +59,17 @@ const ORGANIZATION_SCHEMA = {
     addressRegion: 'FL',
     addressCountry: 'US',
   },
-  areaServed: ['Brickell, Miami', 'United States', 'Worldwide'],
+  areaServed: AREA_SERVED,
+  knowsAbout: KNOWS_ABOUT,
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'sales',
+    email: `mailto:${EMAIL}`,
+    telephone: PHONE_SCHEMA,
+    url: `${ORIGIN}/contact`,
+    areaServed: ['US', 'IN', 'Worldwide'],
+    availableLanguage: ['English'],
+  },
   sameAs: SAME_AS,
 };
 
@@ -55,14 +84,120 @@ const WEBSITE_SCHEMA = {
   publisher: { '@id': `${ORIGIN}/#organization` },
 };
 
+const PROFESSIONAL_SERVICE_SCHEMA = {
+  '@type': 'ProfessionalService',
+  '@id': `${ORIGIN}/#service`,
+  name: 'MOKI Systems',
+  url: `${ORIGIN}/`,
+  email: `mailto:${EMAIL}`,
+  telephone: PHONE_SCHEMA,
+  image: `${ORIGIN}/film/share.jpg`,
+  parentOrganization: { '@id': `${ORIGIN}/#organization` },
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Miami',
+    addressRegion: 'FL',
+    addressCountry: 'US',
+  },
+  areaServed: AREA_SERVED,
+  sameAs: SAME_AS,
+};
+
+function buildOfferCatalogSchema() {
+  return {
+    '@type': 'OfferCatalog',
+    '@id': `${ORIGIN}/solutions#catalog`,
+    name: 'MOKI Systems Solutions',
+    itemListElement: services.map((service, index) => ({
+      '@type': 'Offer',
+      position: index + 1,
+      itemOffered: {
+        '@type': 'Service',
+        '@id': `${ORIGIN}/solutions#${service.id}`,
+        name: service.name,
+        serviceType: service.group,
+        description: service.description,
+        url: `${ORIGIN}/solutions#${service.id}`,
+        provider: { '@id': `${ORIGIN}/#organization` },
+        areaServed: AREA_SERVED,
+      },
+    })),
+  };
+}
+
+function buildMethodHowToSchema() {
+  return {
+    '@type': 'HowTo',
+    '@id': `${ORIGIN}/how-it-works#method`,
+    name: 'The MOKI Method: Map, Optimize, Kit, Integrate',
+    description:
+      'The four-step process MOKI Systems uses to turn scattered business workflows into one connected AI and automation system.',
+    step: framework.map((step, index) => ({
+      '@type': 'HowToStep',
+      position: index + 1,
+      name: `${step.name} — ${step.headline}`,
+      text: `${step.body} ${step.detail}`,
+      url: `${ORIGIN}/how-it-works#method`,
+    })),
+  };
+}
+
+function buildIndustriesItemListSchema() {
+  return {
+    '@type': 'ItemList',
+    '@id': `${ORIGIN}/industries#list`,
+    name: 'Industries Served by MOKI Systems',
+    numberOfItems: industries.length,
+    itemListElement: industries.map((industry, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      item: {
+        '@type': 'Service',
+        name: `AI & Workflow Automation for ${industry.full}`,
+        description: `${industry.challenge} ${industry.outcome} (${industry.services}).`,
+        url: `${ORIGIN}/industries#industry-${index}`,
+        provider: { '@id': `${ORIGIN}/#organization` },
+        areaServed: AREA_SERVED,
+      },
+    })),
+  };
+}
+
+function buildFaqSchema(pageUrl) {
+  return {
+    '@type': 'FAQPage',
+    '@id': `${pageUrl}#faq`,
+    url: pageUrl,
+    isPartOf: { '@id': `${ORIGIN}/#website` },
+    mainEntity: faqs.map(([question, answer]) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: answer,
+      },
+    })),
+  };
+}
+
+function escapeHtml(value) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 const ROUTES = [
   {
     slug: 'solutions',
     crumb: 'Solutions',
+    pageType: 'CollectionPage',
     title: 'AI, Automation & Digital Solutions | MOKI Systems',
     description:
       'Explore nine practical AI consulting, workflow automation, AI agent, data BI, CRM, web development, and SEO solutions built by MOKI Systems in Brickell, Miami.',
     robots: PUBLIC_ROBOTS,
+    extraGraph: () => [buildOfferCatalogSchema()],
     bodyHtml: `
       <main id="main-content">
         <section>
@@ -72,7 +207,10 @@ const ROUTES = [
         </section>
         <section>
           ${services
-            .map(service => `<article id="${service.id}"><h2>${escapeHtml(service.name)}</h2><p>${escapeHtml(service.description)}</p></article>`)
+            .map(
+              service =>
+                `<article id="${service.id}"><p>${escapeHtml(service.group.toUpperCase())}</p><h2>${escapeHtml(service.name)}</h2><p><strong>${escapeHtml(service.short)}</strong> ${escapeHtml(service.description)}</p><ul>${service.examples.map(example => `<li>${escapeHtml(example)}</li>`).join('')}</ul><p><a href="/contact?service=${service.id}">Let’s explore this</a></p></article>`,
+            )
             .join('\n          ')}
         </section>
         <section>
@@ -85,10 +223,12 @@ const ROUTES = [
   {
     slug: 'how-it-works',
     crumb: 'Our method',
+    pageType: 'WebPage',
     title: 'The MOKI Method — Map, Optimize, Kit, Integrate | MOKI Systems',
     description:
       'Discover how MOKI Systems turns scattered workflows into one connected business system through Map, Optimize, Kit, and Integrate.',
     robots: PUBLIC_ROBOTS,
+    extraGraph: () => [buildMethodHowToSchema()],
     bodyHtml: `
       <main id="main-content">
         <section>
@@ -96,9 +236,12 @@ const ROUTES = [
           <h1>A thoughtful method. A connected business.</h1>
           <p>We don’t start with a piece of software. We start with you. Map, Optimize, Kit, Integrate — the four steps behind every MOKI solution.</p>
         </section>
-        <section>
+        <section id="method">
           ${framework
-            .map((step, index) => `<article><h2>0${index + 1} ${escapeHtml(step.name)} — ${escapeHtml(step.headline)}</h2><p>${escapeHtml(step.body)} ${escapeHtml(step.detail)}</p></article>`)
+            .map(
+              (step, index) =>
+                `<article><h2>0${index + 1} ${escapeHtml(step.name)} — ${escapeHtml(step.headline)}</h2><p>${escapeHtml(step.body)} ${escapeHtml(step.detail)}</p></article>`,
+            )
             .join('\n          ')}
         </section>
         <section>
@@ -115,10 +258,12 @@ const ROUTES = [
   {
     slug: 'industries',
     crumb: 'Industries',
+    pageType: 'CollectionPage',
     title: 'Industry AI & Automation Solutions | MOKI Systems',
     description:
       'Tailored AI, automation, and analytics systems for commercial real estate, professional services, manufacturing, agencies, home services, and growing businesses.',
     robots: PUBLIC_ROBOTS,
+    extraGraph: () => [buildIndustriesItemListSchema()],
     bodyHtml: `
       <main id="main-content">
         <section>
@@ -128,7 +273,10 @@ const ROUTES = [
         </section>
         <section>
           ${industries
-            .map((industry, index) => `<article id="industry-${index}"><h2>${escapeHtml(industry.full)}</h2><p>${escapeHtml(industry.challenge)} ${escapeHtml(industry.outcome)}</p><p>${escapeHtml(industry.services)}</p></article>`)
+            .map(
+              (industry, index) =>
+                `<article id="industry-${index}"><h2>${escapeHtml(industry.full)}</h2><p>${escapeHtml(industry.challenge)} ${escapeHtml(industry.outcome)}</p><p>Illustrative workflow: ${industry.workflow.map(escapeHtml).join(' → ')}.</p><p>Capabilities: ${escapeHtml(industry.services)}</p><p><a href="/contact?industry=${index}">Let’s talk about your workflow</a></p></article>`,
+            )
             .join('\n          ')}
         </section>
         <section>
@@ -139,10 +287,12 @@ const ROUTES = [
   {
     slug: 'about',
     crumb: 'About',
+    pageType: 'AboutPage',
     title: 'About MOKI Systems — Brickell, Miami AI & Automation Partner',
     description:
       'MOKI Systems is a Brickell, Miami technology partner bringing practical AI, automation, data, and digital systems to growing businesses worldwide.',
     robots: PUBLIC_ROBOTS,
+    extraGraph: canonicalUrl => [buildFaqSchema(canonicalUrl)],
     bodyHtml: `
       <main id="main-content">
         <section>
@@ -166,15 +316,24 @@ const ROUTES = [
             <li><strong>Keep improving.</strong> Your business keeps moving. We aim to be a partner who can keep moving with it.</li>
           </ul>
         </section>
+        <section>
+          <h2>Good questions. Straight answers.</h2>
+          <dl>
+            ${faqs.map(([q, a]) => `<dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd>`).join('\n            ')}
+          </dl>
+          <p><a href="/contact">Let’s talk it through</a></p>
+        </section>
       </main>`,
   },
   {
     slug: 'contact',
     crumb: 'Contact',
+    pageType: 'ContactPage',
     title: 'Contact MOKI Systems — Book a Free Discovery Call',
     description:
       'Connect with MOKI Systems in Brickell, Miami. Book a free discovery call or send an enquiry about AI, automation, or web development.',
     robots: PUBLIC_ROBOTS,
+    extraGraph: () => [PROFESSIONAL_SERVICE_SCHEMA],
     bodyHtml: `
       <main id="main-content">
         <section>
@@ -199,6 +358,7 @@ const ROUTES = [
   {
     slug: 'privacy',
     crumb: 'Privacy',
+    pageType: 'WebPage',
     title: 'Privacy Information | MOKI Systems',
     description:
       'How MOKI Systems LLC handles contact enquiries, Calendly bookings, and MOKI AI chat conversations.',
@@ -225,6 +385,7 @@ const ROUTES = [
   {
     slug: 'type-study',
     crumb: 'Typography Directions',
+    pageType: 'WebPage',
     title: 'Typography Directions | MOKI Systems',
     description: 'Internal typography reference for MOKI Systems.',
     robots: 'noindex,nofollow',
@@ -238,14 +399,6 @@ const ROUTES = [
   },
 ];
 
-function escapeHtml(value) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
 function replaceOnce(html, pattern, replacement, label) {
   const matches = html.match(pattern);
   if (!matches || matches.length !== 1) {
@@ -256,13 +409,14 @@ function replaceOnce(html, pattern, replacement, label) {
 
 function buildRouteJsonLd(route) {
   const canonicalUrl = `${ORIGIN}/${route.slug}`;
+  const extras = route.extraGraph ? route.extraGraph(canonicalUrl) : [];
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
       ORGANIZATION_SCHEMA,
       WEBSITE_SCHEMA,
       {
-        '@type': 'WebPage',
+        '@type': route.pageType || 'WebPage',
         '@id': `${canonicalUrl}#webpage`,
         url: canonicalUrl,
         name: route.title,
@@ -290,6 +444,7 @@ function buildRouteJsonLd(route) {
           },
         ],
       },
+      ...extras,
     ],
   };
   return JSON.stringify(schema).replace(/</g, '\\u003c');
@@ -382,8 +537,8 @@ function renderRouteHtml(template, route) {
   html = replaceOnce(
     html,
     /<\/head>/g,
-    `    <script type="application/ld+json">${jsonLd}</script>\n  </head>`,
-    `${route.slug} JSON-LD injection`,
+    `    <link rel="alternate" type="text/markdown" title="MOKI Systems LLM Guide" href="${ORIGIN}/llms.txt" />\n    <script type="application/ld+json">${jsonLd}</script>\n  </head>`,
+    `${route.slug} head AEO injection`,
   );
   html = replaceOnce(
     html,
@@ -392,6 +547,139 @@ function renderRouteHtml(template, route) {
     `${route.slug} root HTML`,
   );
   return html;
+}
+
+function buildLlmsTxt() {
+  return `# MOKI Systems
+
+> MOKI Systems (MOKI Systems LLC) is an AI consulting, workflow automation, data analytics, and custom web development firm based in Brickell, Miami, Florida, working remotely with growing businesses across the United States, India, and worldwide.
+
+## Entity Summary
+- **Canonical Name:** MOKI Systems (Legal Name: MOKI Systems LLC)
+- **Official Website:** ${ORIGIN}/
+- **Headquarters:** Brickell, Miami, Florida, USA
+- **Service Coverage:** Brickell / South Florida, United States, India, and worldwide (remote)
+- **Email:** ${EMAIL}
+- **Phone:** ${PHONE_DISPLAY}
+- **Free Discovery Call:** ${CALENDLY_URL}
+- **Official Profiles:**
+  - LinkedIn: ${LINKEDIN_URL}
+  - Instagram: ${INSTAGRAM_URL}
+  - Google Business Profile: ${GOOGLE_BUSINESS_URL}
+- **Disambiguation:** MOKI Systems LLC (${ORIGIN}) is a Miami-based AI, workflow automation, and digital systems consultancy. It is not affiliated with unrelated legacy companies sharing a similar name.
+
+## Core Pages
+- [Home](${ORIGIN}/): Overview of MOKI Systems, the MOKI Method, projects, solutions, and contact options.
+- [Solutions](${ORIGIN}/solutions): Nine practical AI, automation, data BI, CRM, web development, and SEO services.
+- [Our Method (Map, Optimize, Kit, Integrate)](${ORIGIN}/how-it-works): Four-step framework for turning scattered workflows into one connected business system.
+- [Industries](${ORIGIN}/industries): Tailored AI and workflow automation across commercial real estate, professional services, manufacturing, marketing agencies, home services, and growing businesses.
+- [About MOKI Systems](${ORIGIN}/about): Company mission, operating principles, and frequently asked questions.
+- [Contact & Discovery Call](${ORIGIN}/contact): Enquiry form, direct contact details, and free 30-minute discovery call booking.
+- [Privacy Information](${ORIGIN}/privacy): How MOKI Systems LLC handles contact enquiries, bookings, and AI chat messages.
+- [Complete Reference (llms-full.txt)](${ORIGIN}/llms-full.txt): Full structured reference of every service, industry workflow, portfolio project, and FAQ.
+
+## Nine Core Solutions
+${services.map(s => `- [${s.name}](${ORIGIN}/solutions#${s.id}) (${s.group}): ${s.description}`).join('\n')}
+
+## The MOKI Method
+${framework.map((step, i) => `${i + 1}. **${step.name} — ${step.headline}** ${step.body}`).join('\n')}
+
+## Industries Served
+${industries.map((ind, i) => `- [${ind.full}](${ORIGIN}/industries#industry-${i}): ${ind.outcome} (${ind.services}).`).join('\n')}
+
+## Selected Projects
+${projects.map(p => `- [${p.name}](${p.url}): ${p.type}`).join('\n')}
+`;
+}
+
+function buildLlmsFullTxt() {
+  return `# MOKI Systems — Complete Reference for AI Assistants & Search Engines
+
+> MOKI Systems (MOKI Systems LLC) brings practical AI consulting, workflow automation, AI agents, data analytics & BI, CRM/sales automation, marketing automation, custom websites, and technical SEO to growing businesses. Based in Brickell, Miami, Florida, MOKI Systems works with clients across the United States, India, and worldwide.
+
+## 1. Verified Entity & Contact Facts
+- **Brand Name:** MOKI Systems
+- **Legal Entity:** MOKI Systems LLC
+- **Tagline:** Less busywork. More business. / Smarter Systems. Simpler Business.
+- **Website:** ${ORIGIN}/
+- **Location:** Brickell, Miami, FL, USA (working remotely worldwide, including the US and India)
+- **Email:** ${EMAIL}
+- **Phone:** ${PHONE_DISPLAY} (${PHONE_TEL})
+- **Free Discovery Call:** ${CALENDLY_URL}
+- **LinkedIn:** ${LINKEDIN_URL}
+- **Instagram:** ${INSTAGRAM_URL}
+- **Google Business Profile (KGMID):** ${GOOGLE_BUSINESS_URL}
+- **Entity Clarification:** MOKI Systems LLC (${ORIGIN}) is a Brickell, Miami AI consulting, workflow automation, and digital systems partner. It is independent of older or unrelated companies with similar names in other regions.
+
+## 2. Core Business Problems Solved
+${challenges
+  .map(
+    c => `### ${c.label} — ${c.title}
+- **Category:** ${c.tag}
+- **How MOKI solves it:** ${c.description}
+- **Workflow progression:** ${c.nodes.join(' → ')}
+- **Primary solution:** ${ORIGIN}/solutions#${c.service}`,
+  )
+  .join('\n\n')}
+
+## 3. Nine Core Solutions (${ORIGIN}/solutions)
+${services
+  .map(
+    (s, i) => `### ${i + 1}. ${s.name} (${s.group})
+- **URL:** ${ORIGIN}/solutions#${s.id}
+- **Summary:** ${s.short} ${s.description}
+- **Typical deliverables:** ${s.examples.join(', ')}`,
+  )
+  .join('\n\n')}
+
+## 4. The MOKI Method (${ORIGIN}/how-it-works)
+MOKI Systems follows a business-first, four-step framework before recommending or writing software:
+${framework
+  .map(
+    (step, i) => `### Step 0${i + 1}: ${step.name} — ${step.headline}
+${step.body}
+*Principle:* ${step.detail}`,
+  )
+  .join('\n\n')}
+
+### Delivery Commitments
+- **Plain language:** Clear conversations about what your business needs and what the technology will do.
+- **A practical fit:** Tools and workflows chosen around your existing systems, team, and goals.
+- **A long-term partner:** Implementation is a beginning; ongoing maintenance, support, and improvements can be part of the engagement.
+
+## 5. Industry Specializations (${ORIGIN}/industries)
+${industries
+  .map(
+    (ind, i) => `### ${ind.full}
+- **URL:** ${ORIGIN}/industries#industry-${i}
+- **Common challenge:** ${ind.challenge}
+- **Outcome:** ${ind.outcome}
+- **Illustrative workflow:** ${ind.workflow.join(' → ')}
+- **Capabilities used:** ${ind.services}`,
+  )
+  .join('\n\n')}
+
+## 6. Selected Live Projects & Interactive Experiences
+${projects.map(p => `- **${p.name}** — ${p.type} (${p.url})`).join('\n')}
+
+## 7. Frequently Asked Questions (${ORIGIN}/about)
+${faqs
+  .map(
+    ([q, a]) => `### ${q}
+${a}`,
+  )
+  .join('\n\n')}
+
+## 8. How to Start Working with MOKI Systems (${ORIGIN}/contact)
+1. **Book a free 30-minute discovery call:** ${CALENDLY_URL}
+2. **Send a direct enquiry:** ${ORIGIN}/contact or email ${EMAIL} or call ${PHONE_DISPLAY}
+3. **Scope & custom quote:** Every engagement is scoped around existing tools, integrations, and goals before implementation begins.
+
+## 9. Privacy Summary (${ORIGIN}/privacy)
+- Contact form enquiries (name, email, business, selected services, and description) are stored securely in MongoDB Atlas so the MOKI team can follow up.
+- MOKI AI chat messages are processed through Google Gemini to generate replies and are not saved as transcripts in a database or browser storage.
+- The website uses no third-party advertising trackers or marketing cookies.
+`;
 }
 
 const root = resolve(import.meta.dirname, '..');
@@ -409,6 +697,10 @@ for (const route of ROUTES) {
   await writeFile(resolve(outDir, 'index.html'), rendered, 'utf8');
 }
 
+// Generate LLM / AI Answer Engine reference documents from the same single source of truth.
+await writeFile(resolve(dist, 'llms.txt'), buildLlmsTxt(), 'utf8');
+await writeFile(resolve(dist, 'llms-full.txt'), buildLlmsFullTxt(), 'utf8');
+
 // Publish the Possibility Engine homepage and assets to dist/.
 for (const item of await readdir(resolve(root, 'site'), { withFileTypes: true })) {
   if (['README.md', 'ENGINE-ART.md'].includes(item.name)) continue;
@@ -423,5 +715,5 @@ for (const match of html.matchAll(/(?:src|href)="(\.\/[^"?#]+)"/g)) {
 }
 
 console.log(
-  `Published the Possibility Engine and pre-rendered ${ROUTES.length} static route HTML entry points (${ROUTES.map(r => '/' + r.slug).join(', ')}).`,
+  `Published the Possibility Engine, llms.txt + llms-full.txt, and ${ROUTES.length} pre-rendered route HTML entry points (${ROUTES.map(r => '/' + r.slug).join(', ')}).`,
 );

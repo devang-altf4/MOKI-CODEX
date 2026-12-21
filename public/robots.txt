@@ -1,4 +1,66 @@
+# MOKI Systems — Search & AI Answer Engine Crawl Policy
 User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+# Explicitly welcome major search and AI answer engine crawlers
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /type-study
+
+User-agent: Applebot-Extended
 Allow: /
 Disallow: /api/
 Disallow: /type-study
