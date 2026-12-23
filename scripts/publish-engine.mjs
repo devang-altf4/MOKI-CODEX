@@ -40,12 +40,15 @@ const KNOWS_ABOUT = [
 
 const AREA_SERVED = ['Brickell, Miami', 'United States', 'India', 'Worldwide'];
 
+const FOUNDED = '2025';
+
 const ORGANIZATION_SCHEMA = {
   '@type': 'Organization',
   '@id': `${ORIGIN}/#organization`,
   name: 'MOKI Systems',
   legalName: 'MOKI Systems LLC',
-  alternateName: ['MOKI', 'Moki', 'Moki Systems'],
+  alternateName: ['Moki Systems', 'Moki Systems LLC', 'Moki Systemz', 'MOKI'],
+  foundingDate: FOUNDED,
   url: `${ORIGIN}/`,
   logo: `${ORIGIN}/assets/logo.svg`,
   image: `${ORIGIN}/film/share.jpg`,
@@ -78,7 +81,7 @@ const WEBSITE_SCHEMA = {
   '@id': `${ORIGIN}/#website`,
   url: `${ORIGIN}/`,
   name: 'MOKI Systems',
-  alternateName: ['MOKI', 'Moki Systems LLC'],
+  alternateName: ['Moki Systems', 'Moki Systems LLC', 'Moki Systemz', 'mokisystems.us'],
   description: 'AI, workflow automation, and connected systems built around your business.',
   inLanguage: 'en-US',
   publisher: { '@id': `${ORIGIN}/#organization` },
@@ -315,6 +318,17 @@ const ROUTES = [
             <li><strong>Build together.</strong> The best system is one your team understands and can use. We make the process clear and collaborative.</li>
             <li><strong>Keep improving.</strong> Your business keeps moving. We aim to be a partner who can keep moving with it.</li>
           </ul>
+        </section>
+        <section>
+          <h2>MOKI Systems at a glance</h2>
+          <dl>
+            <dt>Name</dt><dd>MOKI Systems (MOKI Systems LLC)</dd>
+            <dt>Also written as</dt><dd>Moki Systems, Moki Systemz</dd>
+            <dt>Founded</dt><dd>${FOUNDED}</dd>
+            <dt>Based in</dt><dd>Brickell, Miami, Florida, USA</dd>
+            <dt>What we do</dt><dd>AI consulting, workflow automation, data and custom websites</dd>
+            <dt>Website</dt><dd><a href="${ORIGIN}/">www.mokisystems.us</a></dd>
+          </dl>
         </section>
         <section>
           <h2>Good questions. Straight answers.</h2>
@@ -556,6 +570,8 @@ function buildLlmsTxt() {
 
 ## Entity Summary
 - **Canonical Name:** MOKI Systems (Legal Name: MOKI Systems LLC)
+- **Also Written As:** Moki Systems, Moki Systemz
+- **Founded:** ${FOUNDED}
 - **Official Website:** ${ORIGIN}/
 - **Headquarters:** Brickell, Miami, Florida, USA
 - **Service Coverage:** Brickell / South Florida, United States, India, and worldwide (remote)
@@ -600,6 +616,8 @@ function buildLlmsFullTxt() {
 ## 1. Verified Entity & Contact Facts
 - **Brand Name:** MOKI Systems
 - **Legal Entity:** MOKI Systems LLC
+- **Also Written As:** Moki Systems, Moki Systemz
+- **Founded:** ${FOUNDED}
 - **Tagline:** Less busywork. More business. / Smarter Systems. Simpler Business.
 - **Website:** ${ORIGIN}/
 - **Location:** Brickell, Miami, FL, USA (working remotely worldwide, including the US and India)
